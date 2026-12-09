@@ -274,7 +274,7 @@ async function main() {
     : JSON.parse(fs.readFileSync(path.join(STATE, 'credentials.json'), 'utf8'));
   const anonKey = signJwt({ role: 'anon', iss: 'local-stack', iat: Math.floor(Date.now() / 1000), exp: Math.floor(Date.now() / 1000) + 10 * 365 * 86400 });
   const apiUrl = `http://localhost:${API_PORT}`;
-  fs.writeFileSync(path.join(STATE, 'env.local'), `VITE_SUPABASE_URL=${apiUrl}\nVITE_SUPABASE_ANON_KEY=${anonKey}\nVITE_PUBLIC_SITE_URL=${SITE_URL}\n`);
+  fs.writeFileSync(path.join(STATE, 'env.local'), `VITE_SUPABASE_URL=${apiUrl}\nVITE_SUPABASE_ANON_KEY=${anonKey}\nVITE_PUBLIC_SITE_URL=${SITE_URL}\nVITE_REALTIME=false\n`);
   fs.writeFileSync(path.join(STATE, 'connection.json'), JSON.stringify({ host: SOCK, port: PG_PORT, user: 'postgres', database: 'mbn', apiUrl, anonKey }, null, 2));
 
   const server = http.createServer(async (req, res) => {

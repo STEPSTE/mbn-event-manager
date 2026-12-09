@@ -6,6 +6,8 @@ export const env = {
   supabaseAnonKey: (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? '',
   siteUrl: ((import.meta.env.VITE_PUBLIC_SITE_URL as string | undefined) || window.location.origin).replace(/\/+$/, ''),
   eventSlug: (import.meta.env.VITE_EVENT_SLUG as string | undefined) || null,
+  /** Mises à jour en direct (Supabase Realtime) ; désactivées sur la pile locale. */
+  realtime: (import.meta.env.VITE_REALTIME as string | undefined) !== 'false',
 };
 
 export const isConfigured = Boolean(env.supabaseUrl && env.supabaseAnonKey);
