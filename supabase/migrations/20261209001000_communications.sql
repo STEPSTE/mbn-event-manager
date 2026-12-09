@@ -3,7 +3,7 @@
 -- File d'attente avec nouvelles tentatives (backoff exponentiel), idempotence,
 -- modèles modifiables, envois individuels/groupés, historique.
 -- Le traitement effectif (rendu + envoi Resend) est assuré par l'Edge Function
--- « process-email-queue » qui appelle email_claim_jobs / email_complete_job.
+-- « scheduler » qui appelle email_claim_jobs / email_complete_job.
 -- =============================================================================
 
 -- Contexte complet de rendu d'un message
