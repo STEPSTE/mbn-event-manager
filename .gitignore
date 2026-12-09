@@ -1,0 +1,12 @@
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+*.log
+coverage
+playwright-report
+test-results
+supabase/.temp
+supabase/.branches
+.local-stack
