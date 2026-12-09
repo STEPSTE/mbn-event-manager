@@ -1,0 +1,92 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource/playfair-display/500.css';
+@import '@fontsource/playfair-display/600.css';
+@import '@fontsource/playfair-display/700.css';
+
+/* ------------------------------------------------------------------
+   Design system MBN — palette et typographies
+   Contrastes vérifiés (WCAG 2.2 AA) : l'or #D4AF67 n'est utilisé en
+   texte que sur fond sombre ; sur fond clair, utiliser gold-dark.
+   ------------------------------------------------------------------ */
+@theme {
+  --color-night: #101828;
+  --color-night-700: #1d2939;
+  --color-night-600: #344054;
+  --color-burgundy: #701d35;
+  --color-burgundy-700: #5a172b;
+  --color-burgundy-50: #f8eef1;
+  --color-gold: #d4af67;
+  --color-gold-300: #e6cf9f;
+  --color-gold-dark: #7a5c22;
+  --color-ivory: #faf7f2;
+  --color-ivory-200: #f1e9dc;
+  --color-forest: #164b3c;
+  --color-forest-50: #e8f2ee;
+  --color-muted: #5b6472;
+  --color-line: #eadfcd;
+
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
+  --font-display--font-feature-settings: 'lnum' 1;
+
+  --radius-card: 14px;
+  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 24px -12px rgb(16 24 40 / 0.18);
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply bg-ivory font-sans text-night antialiased;
+  }
+  h1, h2, h3 {
+    @apply font-display;
+    font-variant-numeric: lining-nums;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-gold);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+  .on-light :focus-visible {
+    outline-color: var(--color-burgundy);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8;
+  }
+  .card {
+    @apply rounded-[var(--radius-card)] border border-line bg-white shadow-[var(--shadow-card)];
+  }
+  .eyebrow {
+    @apply text-xs font-semibold tracking-[0.2em] uppercase;
+  }
+  .gold-rule {
+    @apply h-0.5 w-12 bg-gold;
+  }
+  .sr-only-focusable:not(:focus):not(:focus-within) {
+    @apply sr-only;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white;
+  }
+}

@@ -259,6 +259,21 @@ begin
        'dpo_contact', '', 'privacy_extra', ''
      ), true);
 
+  -- Questions fréquentes (modifiables dans l'administration)
+  insert into public.settings (event_id, key, value, is_public) values
+    (v_event, 'faq', jsonb_build_array(
+       jsonb_build_object('question', 'Comment réserver ma place ?', 'answer', 'Remplissez le formulaire de réservation en trois étapes : choix du profil et du pass, informations des participants, puis récapitulatif et moyen de paiement. Vous recevez immédiatement une référence de réservation et un lien de suivi personnel par e-mail.'),
+       jsonb_build_object('question', 'Puis-je choisir ma place ?', 'answer', 'Non. Le placement est attribué automatiquement par l''organisation selon les règles de l''événement (salles, tables, places réservées). Votre salle, votre table et votre place vous sont communiquées une fois la réservation confirmée.'),
+       jsonb_build_object('question', 'Comment fonctionne le pass couple ?', 'answer', 'Le pass couple concerne deux personnes. Elles sont placées côte à côte, à la même table, et chacune reçoit son propre billet nominatif avec un QR code distinct.'),
+       jsonb_build_object('question', 'Quels moyens de paiement sont acceptés ?', 'answer', 'Les moyens proposés sont affichés lors de la réservation (Wero, PayPal, virement bancaire ou espèces, selon la configuration). Les coordonnées de paiement vous sont communiquées après l''enregistrement de votre réservation. Indiquez toujours votre référence de réservation avec votre paiement.'),
+       jsonb_build_object('question', 'Quand ma réservation est-elle confirmée ?', 'answer', 'Chaque paiement est vérifié manuellement par l''équipe. Votre réservation est confirmée, et vos billets envoyés par e-mail, après cette validation. Pour la catégorie Administration, l''appartenance est également vérifiée par un gestionnaire.'),
+       jsonb_build_object('question', 'Mes places sont-elles bloquées en attendant le paiement ?', 'answer', 'Oui, vos places sont réservées temporairement jusqu''à la date limite indiquée dans votre e-mail de confirmation. Sans paiement dans ce délai, la réservation expire et les places sont libérées.'),
+       jsonb_build_object('question', 'J''ai perdu mon lien de suivi.', 'answer', 'Rendez-vous sur la page « Suivre ma réservation » et indiquez votre référence et votre adresse e-mail : un nouveau lien vous sera envoyé. Les liens précédents ne seront plus valables.'),
+       jsonb_build_object('question', 'Que dois-je présenter à l''entrée ?', 'answer', 'Chaque participant présente son billet avec QR code, sur téléphone ou imprimé. Un billet ne permet qu''une seule entrée. Si un billet vous a été renvoyé, seule la version la plus récente est valable.'),
+       jsonb_build_object('question', 'Que se passe-t-il si l''événement est complet ?', 'answer', 'Vous pouvez vous inscrire sur liste d''attente. Si une place compatible se libère, vous recevez un e-mail avec les instructions de paiement. N''effectuez aucun paiement avant cette confirmation.'),
+       jsonb_build_object('question', 'Puis-je annuler ma réservation ?', 'answer', 'Contactez l''organisation à l''adresse indiquée sur le site en précisant votre référence. Les conditions applicables sont détaillées dans les conditions de participation.')
+     ), true);
+
   -- Salles et plans types provisoires (à remplacer par les plans réels)
   insert into public.rooms (event_id, code, name, capacity, fill_order, admin_priority_seats, plan_width, plan_height, notes)
   values (v_event, 'S204', 'Salle 204', 100, 1, 0, 1400, 1000, 'Salle principale — plan type provisoire à valider.')

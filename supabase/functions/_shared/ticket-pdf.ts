@@ -8,15 +8,9 @@ import { create as createQr } from 'qrcode';
 import { formatDate, formatTime } from './format.ts';
 import type { TicketDocument } from './types.ts';
 
-export const QR_PREFIX = 'MBNT1.';
+import { ticketQrPayload } from './ticket-token.ts';
 
-export function ticketQrPayload(token: string): string {
-  return QR_PREFIX + token;
-}
-
-export function ticketFileName(ticket: Pick<TicketDocument, 'reference'>): string {
-  return `billet-${ticket.reference}.pdf`;
-}
+export { QR_PREFIX, ticketFileName, ticketQrPayload } from './ticket-token.ts';
 
 function hex(color: string): RGB {
   const n = parseInt(color.replace('#', ''), 16);
@@ -256,7 +250,7 @@ function drawTicketPage(pdf: PDFDocument, fonts: Fonts, t: TicketDocument, opts:
   let iy = cardY - 36;
   const infoW = cardW;
   const info: string[] = [
-    'Ce billet est personnel et nominatif. Une pièce d’identité peut être demandée à l’entrée.',
+    'Ce billet est personnel et nominatif.',
     'Toute nouvelle version de ce billet annule automatiquement les versions précédentes : seule la plus récente est acceptée.',
   ];
   if (t.event.dress_code) info.push(`Tenue : ${t.event.dress_code}`);

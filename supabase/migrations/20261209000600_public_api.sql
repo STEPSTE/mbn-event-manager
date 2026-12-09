@@ -56,7 +56,7 @@ begin
   v_avail_student := public.placement_availability(v_event.id, 'student');
   v_avail_staff := public.placement_availability(v_event.id, 'staff');
 
-  select coalesce(jsonb_agg(m.value || jsonb_build_object('code', m.key, 'label', public.payment_method_label(m.key::public.payment_method))
+  select coalesce(jsonb_agg(m.value || jsonb_build_object('code', m.key, 'method', m.key, 'label', public.payment_method_label(m.key::public.payment_method))
                             order by array_position(array['wero', 'paypal', 'bank_transfer', 'cash'], m.key)), '[]'::jsonb)
     into v_methods
     from public.settings s, jsonb_each(s.value) m
@@ -74,6 +74,7 @@ begin
       'logo_url', v_event.logo_url, 'poster_url', v_event.poster_url,
       'booking_opens_at', v_event.booking_opens_at, 'booking_closes_at', v_event.booking_closes_at,
       'hold_duration_hours', v_event.hold_duration_hours, 'terms_version', v_event.terms_version,
+      'data_retention_days', v_event.data_retention_days,
       'is_demo', v_event.is_demo
     ),
     'booking_state', public.booking_window_state(v_event),
@@ -109,7 +110,8 @@ begin
       from public.participant_categories c where c.event_id = v_event.id and c.is_active
     ),
     'payment_methods', v_methods,
-    'legal', coalesce((select value from public.settings where event_id = v_event.id and key = 'legal' and is_public), '{}'::jsonb)
+    'legal', coalesce((select value from public.settings where event_id = v_event.id and key = 'legal' and is_public), '{}'::jsonb),
+    'faq', coalesce((select value from public.settings where event_id = v_event.id and key = 'faq' and is_public), '[]'::jsonb)
   );
 end;
 $$;

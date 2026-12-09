@@ -51,7 +51,8 @@ function isSafeHttpUrl(value: string): boolean {
 
 export function paymentInstructionLines(instr: PaymentInstructions | null | undefined): InstructionLine[] {
   if (!instr) return [];
-  const fields = FIELDS[instr.method] ?? [];
+  const method = (instr.method ?? (instr as { code?: PaymentMethod }).code) as PaymentMethod;
+  const fields = FIELDS[method] ?? [];
   const lines: InstructionLine[] = [];
   for (const f of fields) {
     const raw = instr[f.key];
