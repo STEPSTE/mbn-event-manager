@@ -83,14 +83,17 @@ describe('rendu des e-mails', () => {
     expect(out).toBe('<p>&lt;b&gt;Al&lt;/b&gt;</p>');
   });
 
-  it('produit un e-mail complet avec lien de suivi et coordonnées', () => {
+  it('produit un e-mail complet avec lien de suivi et paiement sur place', () => {
     const email = renderEmail(context(), { siteUrl: 'https://gala.example.test/' });
     expect(email.subject).toBe('Votre réservation GALA-ABC123 — Gala de Noël MBN');
     expect(email.html).toContain('Merci Alice !');
     expect(email.html).toContain('8,00');
     expect(email.html).toContain('https://gala.example.test/suivi/GALA-ABC123#t=secret-token');
-    expect(email.html).toContain('Association Test');
-    expect(email.html).toContain('GALA-ABC123 dans le message de votre paiement');
+    expect(email.html).toContain('Paiement sur place · Wero · 8,00');
+    expect(email.html).toContain('Rien à payer en ligne');
+    // Les coordonnées restent réservées aux encadreurs
+    expect(email.html).not.toContain('Association Test');
+    expect(email.html).not.toContain('+33 6 00 00 00 00');
     expect(email.html).toContain('Message de démonstration');
     // Le nom piégé du second participant est échappé
     expect(email.html).not.toContain('<script>');
@@ -101,10 +104,13 @@ describe('rendu des e-mails', () => {
     expect(email.text).not.toMatch(/<(p|h1|table|a)[ >]/);
   });
 
-  it("n'invente pas de coordonnées de paiement manquantes", () => {
-    const email = renderEmail(context({ payment_instructions: { method: 'wero', label: 'Wero', beneficiary: '', phone: '' } }),
-      { siteUrl: 'https://x.test' });
-    expect(email.html).toContain('vous seront communiquées prochainement');
+  it('explique quoi préparer selon le mode choisi', () => {
+    const ctx = context({ payment_instructions: { method: 'cash', label: 'Espèces', instructions: 'Passages prévus le [DATE].' } });
+    ctx.booking!.payment_method = 'cash';
+    ctx.booking!.payment_method_label = 'Espèces';
+    const email = renderEmail(ctx, { siteUrl: 'https://x.test' });
+    expect(email.html).toContain('Préparez 8,00');
+    expect(email.html).toContain('Passages prévus le [DATE].');
   });
 
   it('ne donne pas le lien de suivi au second participant', () => {

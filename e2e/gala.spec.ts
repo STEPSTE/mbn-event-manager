@@ -14,22 +14,40 @@ test.describe.serial('parcours complet : réservation → paiement → billet �
     ({ reference, trackingHref } = await bookPublic(page, { pass: 'Pass Solo', email: uniqueEmail('e2e.solo') }));
     await expect(page.getByRole('heading', { name: 'Réservation enregistrée' })).toBeVisible();
     await expect(page.getByText(/réservées temporairement/).first()).toBeVisible();
+    // Paiement sur place : rien à payer en ligne, aucune coordonnée bancaire affichée
+    await expect(page.getByText(/Rien à payer en ligne/).first()).toBeVisible();
+    await expect(page.getByText(/FR76/)).toHaveCount(0);
+  });
+
+  test('sans QR code, le profil est demandé dans le formulaire', async ({ browser }) => {
+    const ctx = await browser.newContext();
+    const page = await ctx.newPage();
+    await page.goto('/reserver');
+    await expect(page.getByRole('radio', { name: 'Étudiant' })).toHaveCount(1);
+    await ctx.close();
   });
 
   test('le suivi affiche la réservation en attente sans billet', async ({ page }) => {
     await page.goto(trackingHref);
     await expect(page.getByText(reference).first()).toBeVisible();
     await expect(page.getByRole('link', { name: /Afficher le billet/ })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: /Préparez votre paiement/ })).toBeVisible();
+    await expect(page.getByText(/justificatif/i)).toHaveCount(0);
   });
 
-  test('le responsable financier valide le paiement : billet émis', async ({ page }) => {
+  test('l’encadreur encaisse sur place : billet émis', async ({ page }) => {
     await login(page, 'finance_manager');
+    await page.goto('/admin/encaissement');
+    await page.getByLabel('Rechercher un participant').fill(reference);
+    const row = page.getByTestId('collection-row').filter({ hasText: reference });
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('Virement bancaire');
+    await row.getByRole('button', { name: 'Encaissé' }).click();
+    await page.getByRole('button', { name: 'Valider l’encaissement' }).click();
+    await expect(page.getByText('Paiement encaissé : billets envoyés.')).toBeVisible();
+    await expect(page.getByTestId('collection-row').filter({ hasText: reference })).toHaveCount(0);
     await page.goto(`/admin/reservations?q=${reference}`);
     await page.getByText(reference).first().click();
-    await page.waitForURL(/\/admin\/reservations\/[0-9a-f-]{36}/);
-    await page.getByRole('button', { name: 'Enregistrer un paiement' }).click();
-    await page.getByLabel('Référence de transaction').fill('VIR-E2E-001');
-    await page.getByRole('button', { name: 'Enregistrer le paiement' }).click();
     await expect(page.getByText('Confirmée').first()).toBeVisible();
   });
 
@@ -84,6 +102,7 @@ test.describe('sécurité et droits', () => {
   test('un observateur ne voit ni les paiements ni la gestion des utilisateurs', async ({ page }) => {
     await login(page, 'observer');
     await expect(page.getByRole('link', { name: 'Paiements' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Encaissement sur place' })).toHaveCount(0);
     await page.goto('/admin/utilisateurs');
     await expect(page.getByText(/accès refusé|pas l’autorisation|non autorisé/i).first()).toBeVisible();
   });

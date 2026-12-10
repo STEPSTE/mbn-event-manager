@@ -3,7 +3,7 @@
 //   {{{bloc}}}     → bloc HTML généré par ce module (liste blanche)
 // Utilisé par l'Edge Function d'envoi (Deno) et par l'aperçu du back-office.
 import { escapeHtml, formatCents, formatDate, formatDateTime, formatTime, placementLabel } from './format.ts';
-import { MISSING_DETAILS_MESSAGE, paymentInstructionLines, referenceReminder } from './payment.ts';
+import { ON_SITE_PAYMENT_MESSAGE, onSitePreparation } from './payment.ts';
 import type { EmailContext, EmailParticipant } from './types.ts';
 
 export const BRAND = {
@@ -182,21 +182,14 @@ export function buildBlocks(ctx: EmailContext, opts: RenderOptions): Record<stri
     );
   }
 
-  // Coordonnées de paiement
+  // Paiement sur place : mode choisi et ce qu'il faut préparer (aucune coordonnée publique)
   if (b) {
     const instr = ctx.payment_instructions;
-    const lines = paymentInstructionLines(instr);
-    let inner = `<strong>Paiement par ${escapeHtml(b.payment_method_label)}</strong><br>`;
-    if (lines.length === 0) {
-      inner += escapeHtml(MISSING_DETAILS_MESSAGE);
-    } else {
-      inner += lines.map((l) => l.href
-        ? `${escapeHtml(l.label)} : <a href="${escapeHtml(l.href)}" style="color:${BRAND.burgundy}">${escapeHtml(l.value)}</a>`
-        : `${escapeHtml(l.label)} : <strong style="font-family:Consolas,Menlo,monospace">${escapeHtml(l.value)}</strong>`).join('<br>');
-      if (instr?.instructions?.trim()) inner += `<br><br>${escapeHtml(instr.instructions.trim()).replace(/\n/g, '<br>')}`;
-      inner += `<br><br><em>${escapeHtml(referenceReminder(b.payment_method, b.reference))}</em>`;
-    }
-    inner += `<br><span style="color:${BRAND.muted};font-size:13px">Votre paiement sera vérifié manuellement par notre équipe avant l'envoi des billets.</span>`;
+    const amount = formatCents(b.amount_due_cents ?? b.total_cents, b.currency);
+    let inner = `<strong>Paiement sur place · ${escapeHtml(b.payment_method_label)} · ${escapeHtml(amount)}</strong><br>`;
+    inner += escapeHtml(onSitePreparation(b.payment_method, amount));
+    if (instr?.instructions?.trim()) inner += `<br><br>${escapeHtml(instr.instructions.trim()).replace(/\n/g, '<br>')}`;
+    inner += `<br><span style="color:${BRAND.muted};font-size:13px">${escapeHtml(ON_SITE_PAYMENT_MESSAGE)}</span>`;
     blocks.payment_instructions_block = panel(inner, BRAND.burgundy);
   }
 

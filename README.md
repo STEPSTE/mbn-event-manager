@@ -8,13 +8,17 @@ et back-office complet.
 ## Fonctionnalités
 
 - **Site public** : présentation de l'événement, réservation en 3 étapes
-  (profil et pass, participants, paiement), suivi personnel sans compte, billets
+  (pass, participants, mode de paiement) ouverte par **deux QR codes**
+  (étudiants / administration) qui fixent le profil, suivi personnel sans compte, billets
   en ligne et en PDF, FAQ et pages légales.
 - **Placement automatique** : priorité et quotas pour l'administration, couples
   toujours sur deux sièges voisins, aucune surréservation possible, liste
   d'attente servie automatiquement. Le participant ne choisit jamais son siège.
-- **Paiements** : Wero, PayPal, virement, espèces, tous validés manuellement ;
-  justificatifs privés ; paiements partiels et remboursements.
+- **Paiement sur place** : rien n'est payé en ligne. Le participant choisit
+  seulement son mode (Wero, PayPal, virement, espèces) ; un encadreur passe avec
+  la liste des inscrits (écran *Encaissement sur place*, exportable en PDF),
+  encaisse et valide : les billets partent aussitôt. Paiements partiels et
+  remboursements tracés.
 - **Billets** : un billet par personne, QR code opaque et révocable, nouvelle
   version à chaque changement de place.
 - **E-mails** : 15 modèles modifiables, file d'envoi avec reprise automatique

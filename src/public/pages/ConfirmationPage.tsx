@@ -2,7 +2,7 @@ import { Link, Navigate, useLocation } from 'react-router-dom';
 import { CheckCircle2, Hourglass, Mail, Search } from 'lucide-react';
 import { formatCents, formatDateTime } from '@shared/format.ts';
 import { PaymentInstructionsPanel } from '@/components/PaymentInstructionsPanel';
-import { Alert, Button, CopyButton } from '@/components/ui';
+import { Button, CopyButton } from '@/components/ui';
 import { env } from '@/lib/env';
 import { usePublicEvent } from '../PublicEventContext';
 import type { ConfirmationState } from './BookingPage';
@@ -35,10 +35,10 @@ export function ConfirmationPage() {
         </h1>
         <p className="mt-3 max-w-xl text-muted">
           {waitlisted
-            ? 'Aucune place compatible n’est disponible pour le moment. Nous vous écrirons dès qu’une place se libère : n’effectuez aucun paiement d’ici là.'
+            ? 'Aucune place compatible n’est disponible pour le moment. Nous vous écrirons dès qu’une place se libère : rien à payer d’ici là.'
             : confirmed
               ? 'Votre réservation est confirmée. Vos billets vous sont envoyés par e-mail.'
-              : 'Vos places sont réservées temporairement. Votre réservation sera confirmée après vérification de votre paiement par notre équipe.'}
+              : 'Vos places sont réservées temporairement. Rien à payer en ligne : un encadreur passe avec la liste des inscrits et encaisse votre paiement sur place.'}
         </p>
       </div>
 
@@ -58,18 +58,11 @@ export function ConfirmationPage() {
         </dl>
       </section>
 
-      {state.proof === 'uploaded' && <Alert tone="success" className="mt-6">Votre justificatif a bien été transmis. Il sera vérifié par notre équipe.</Alert>}
-      {state.proof === 'failed' && (
-        <Alert tone="warning" className="mt-6" title="Le justificatif n’a pas pu être transmis">
-          {state.proofError} Vous pouvez le déposer à nouveau depuis votre espace de suivi.
-        </Alert>
-      )}
-
       {!waitlisted && !confirmed && instructions && (
         <section className="mt-8" aria-labelledby="titre-paiement">
-          <h2 id="titre-paiement" className="text-2xl font-semibold">Paiement — {instructions.label}</h2>
+          <h2 id="titre-paiement" className="text-2xl font-semibold">Paiement sur place — {instructions.label}</h2>
           <div className="mt-4">
-            <PaymentInstructionsPanel instructions={instructions} reference={result.reference} />
+            <PaymentInstructionsPanel instructions={instructions} amount={formatCents(result.total_cents, result.currency)} />
           </div>
         </section>
       )}
@@ -79,7 +72,7 @@ export function ConfirmationPage() {
         <ul className="mt-3 list-disc space-y-1.5 pl-5 text-sm text-night-600">
           <li>Un e-mail récapitulatif va être envoyé à <strong>{state.email}</strong> avec votre lien de suivi personnel.</li>
           <li>Conservez votre référence : elle permet de retrouver votre réservation.</li>
-          {!waitlisted && <li>Vos billets (un par participant, avec QR code) et votre placement vous seront envoyés après validation du paiement.</li>}
+          {!waitlisted && <li>Vos billets (un par participant, avec QR code) et votre placement vous seront envoyés par e-mail dès que l’encadreur a encaissé votre paiement.</li>}
         </ul>
         <div className="mt-5 flex flex-col gap-3 sm:flex-row">
           <Link to={link}><Button icon={<Search className="size-4" aria-hidden />} className="w-full sm:w-auto">Suivre ma réservation</Button></Link>

@@ -46,7 +46,7 @@ export interface PublicEventInfo {
   poster_url: string | null;
   booking_opens_at: string | null;
   booking_closes_at: string | null;
-  hold_duration_hours: number;
+  hold_duration_hours: number | null;
   terms_version: string | null;
   data_retention_days: number;
   is_demo: boolean;

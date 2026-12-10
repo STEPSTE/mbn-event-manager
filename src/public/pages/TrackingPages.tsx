@@ -1,14 +1,13 @@
-import { useMemo, useRef, useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import {
-  BadgeCheck, CheckCircle2, Circle, Clock, Download, FileUp, Hourglass, Mail, MapPin, Ticket, XCircle,
+  BadgeCheck, CheckCircle2, Circle, Clock, Download, FileUp, HandCoins, Hourglass, Mail, MapPin, Ticket, XCircle,
 } from 'lucide-react';
 import { capitalize, formatCents, formatDate, formatDateTime, placementLabel } from '@shared/format.ts';
-import { MAX_PROOF_BYTES } from '@shared/proof-file.ts';
 import type { TicketDocument } from '@shared/types.ts';
 import { PaymentInstructionsPanel } from '@/components/PaymentInstructionsPanel';
-import { Alert, Badge, Button, Field, Input, Spinner, Textarea, type BadgeTone } from '@/components/ui';
-import { callFunction, rpc } from '@/lib/api';
+import { Alert, Badge, Button, Field, Input, Spinner, type BadgeTone } from '@/components/ui';
+import { rpc } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { env } from '@/lib/env';
 import { errorCode, errorMessage } from '@/lib/errors';
@@ -76,7 +75,7 @@ export function readTrackingToken(hash: string, search: string): string {
 }
 
 const STATUS: Record<TrackedBooking['booking']['status'], { label: string; tone: BadgeTone }> = {
-  pending: { label: 'En attente de paiement', tone: 'warning' },
+  pending: { label: 'Paiement sur place', tone: 'warning' },
   confirmed: { label: 'Confirmée', tone: 'success' },
   waitlisted: { label: 'Liste d’attente', tone: 'info' },
   expired: { label: 'Expirée', tone: 'neutral' },
@@ -123,15 +122,15 @@ export function TrackingPage() {
       </div>
     );
   }
-  return <TrackingDetails data={data} reference={reference} token={token} onChange={() => void reload()} />;
+  return <TrackingDetails data={data} />;
 }
 
 function Timeline({ b }: { b: TrackedBooking['booking'] }) {
   const closed = b.status === 'cancelled' || b.status === 'expired';
   const steps = [
-    { label: 'Réservation enregistrée', done: true },
-    { label: 'Paiement transmis', done: ['verifying', 'partially_paid', 'paid', 'refunded'].includes(b.payment_status) || b.status === 'confirmed' },
-    { label: 'Paiement validé', done: b.payment_status === 'paid' || b.status === 'confirmed' },
+    { label: 'Inscription enregistrée', done: true },
+    { label: `Mode choisi · ${b.payment_method_label}`, done: true },
+    { label: 'Encaissé par un encadreur', done: b.payment_status === 'paid' || b.status === 'confirmed' },
     { label: 'Billets émis', done: b.status === 'confirmed' },
   ];
   return (
@@ -147,7 +146,7 @@ function Timeline({ b }: { b: TrackedBooking['booking'] }) {
   );
 }
 
-function TrackingDetails({ data, reference, token, onChange }: { data: TrackedBooking; reference: string; token: string; onChange: () => void }) {
+function TrackingDetails({ data }: { data: TrackedBooking }) {
   const b = data.booking;
   const tz = data.event.timezone;
   const status = STATUS[b.status];
@@ -189,8 +188,7 @@ function TrackingDetails({ data, reference, token, onChange }: { data: TrackedBo
 
       {b.status === 'pending' && b.expires_at && (
         <Alert tone="warning" className="mt-6" title={`Paiement attendu avant le ${formatDateTime(b.expires_at, tz)}`}>
-          Sans paiement validé dans ce délai, la réservation expire et les places sont libérées.
-          {b.payment_status === 'verifying' && ' Votre paiement est en cours de vérification : aucune action n’est nécessaire.'}
+          Sans paiement encaissé dans ce délai, la réservation expire et les places sont libérées.
         </Alert>
       )}
       {b.category_verification === 'pending' && b.status === 'pending' && (
@@ -203,7 +201,7 @@ function TrackingDetails({ data, reference, token, onChange }: { data: TrackedBo
       )}
       {b.status === 'waitlisted' && (
         <Alert tone="info" className="mt-6" title="Vous êtes sur liste d’attente">
-          Nous vous écrirons dès qu’une place compatible se libère. N’effectuez aucun paiement avant cette confirmation.
+          Nous vous écrirons dès qu’une place compatible se libère. Rien à payer d’ici là.
         </Alert>
       )}
       {b.status === 'cancelled' && (
@@ -211,7 +209,7 @@ function TrackingDetails({ data, reference, token, onChange }: { data: TrackedBo
       )}
       {b.status === 'expired' && (
         <Alert tone="error" className="mt-6" title="Réservation expirée">
-          Le délai de paiement est dépassé et les places ont été libérées. Si vous avez payé, contactez l’organisation{data.event.contact_email ? ` : ${data.event.contact_email}` : ''}.
+          Le délai de paiement est dépassé et les places ont été libérées. Si vous avez payé un encadreur, contactez l’organisation{data.event.contact_email ? ` : ${data.event.contact_email}` : ''}.
         </Alert>
       )}
 
@@ -261,11 +259,15 @@ function TrackingDetails({ data, reference, token, onChange }: { data: TrackedBo
           {/* Paiement */}
           {awaitingPayment && (
             <section className="card p-6" aria-labelledby="titre-instructions">
-              <h2 id="titre-instructions" className="font-sans text-lg font-semibold">Payer par {b.payment_method_label}</h2>
-              <div className="mt-4"><PaymentInstructionsPanel instructions={data.payment_instructions} reference={b.reference} /></div>
+              <h2 id="titre-instructions" className="flex items-center gap-2 font-sans text-lg font-semibold">
+                <HandCoins className="size-5 text-burgundy" aria-hidden />Préparez votre paiement
+              </h2>
+              <p className="mt-1 text-sm text-muted">Un encadreur passe avec la liste des inscrits et valide votre inscription sur place.</p>
+              <div className="mt-4">
+                <PaymentInstructionsPanel instructions={data.payment_instructions} amount={formatCents(b.amount_due_cents, b.currency)} />
+              </div>
             </section>
           )}
-          {awaitingPayment && <DeclarePayment reference={reference} token={token} canUpload={data.can_upload_proof} onDone={onChange} />}
         </div>
 
         <aside className="space-y-6 lg:col-span-2">
@@ -274,7 +276,7 @@ function TrackingDetails({ data, reference, token, onChange }: { data: TrackedBo
             <p className="mt-1 text-sm text-muted">{PAYMENT[b.payment_status]}</p>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-semibold">{formatCents(b.total_cents, b.currency)}</dd></div>
-              <div className="flex justify-between"><dt className="text-muted">Validé</dt><dd className="font-semibold text-forest">{formatCents(b.amount_paid_cents, b.currency)}</dd></div>
+              <div className="flex justify-between"><dt className="text-muted">Encaissé</dt><dd className="font-semibold text-forest">{formatCents(b.amount_paid_cents, b.currency)}</dd></div>
               <div className="flex justify-between border-t border-line pt-2"><dt className="text-muted">Reste à payer</dt><dd className="font-semibold text-burgundy">{formatCents(b.amount_due_cents, b.currency)}</dd></div>
             </dl>
             {data.payments.length > 0 && (
@@ -328,86 +330,6 @@ function PaymentRecordBadge({ status }: { status: TrackedBooking['payments'][num
     case 'correction_requested': return <Badge tone="warning">Correction demandée</Badge>;
     default: return <Badge tone="info" icon={<Hourglass className="size-3" aria-hidden />}>En vérification</Badge>;
   }
-}
-
-function DeclarePayment({ reference, token, canUpload, onDone }: { reference: string; token: string; canUpload: boolean; onDone: () => void }) {
-  const [tx, setTx] = useState('');
-  const [comment, setComment] = useState('');
-  const [file, setFile] = useState<File | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  async function submit(e: FormEvent) {
-    e.preventDefault();
-    setMessage(null);
-    if (!file && !tx.trim()) {
-      setMessage({ tone: 'error', text: 'Indiquez la référence de votre transaction ou joignez un justificatif.' });
-      return;
-    }
-    setBusy(true);
-    try {
-      if (file) {
-        const fd = new FormData();
-        fd.set('reference', reference);
-        fd.set('token', token);
-        fd.set('file', file);
-        if (tx.trim()) fd.set('transaction_reference', tx.trim());
-        if (comment.trim()) fd.set('comment', comment.trim());
-        await callFunction('submit-payment-proof', fd);
-      } else {
-        await rpc('declare_payment', { p_reference: reference, p_token: token, p_transaction_reference: tx.trim(), p_comment: comment.trim() || null });
-      }
-      setMessage({ tone: 'success', text: 'Merci ! Votre paiement sera vérifié par notre équipe. Vous recevrez vos billets après validation.' });
-      setTx('');
-      setComment('');
-      setFile(null);
-      if (fileRef.current) fileRef.current.value = '';
-      onDone();
-    } catch (err) {
-      setMessage({ tone: 'error', text: errorMessage(err) });
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  return (
-    <section className="card p-6" aria-labelledby="titre-declarer">
-      <h2 id="titre-declarer" className="font-sans text-lg font-semibold">J’ai effectué mon paiement</h2>
-      <p className="mt-1 text-sm text-muted">Transmettez la référence de l’opération et, si possible, un justificatif. Le paiement reste à valider par l’équipe.</p>
-      <form onSubmit={submit} className="mt-4 space-y-4" noValidate>
-        <Field label="Référence de la transaction">
-          {(a) => <Input id={a.id} aria-describedby={a.describedBy} value={tx} maxLength={120} onChange={(e) => setTx(e.target.value)} />}
-        </Field>
-        {canUpload && (
-          <Field label="Justificatif" hint="PDF, JPEG, PNG, WebP ou HEIC — 5 Mo maximum.">
-            {(a) => (
-              <input
-                ref={fileRef} id={a.id} aria-describedby={a.describedBy} type="file"
-                accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.heic"
-                className="block w-full cursor-pointer text-sm file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-burgundy-50 file:px-4 file:py-2.5 file:font-semibold file:text-burgundy"
-                onChange={(e) => {
-                  const f = e.target.files?.[0] ?? null;
-                  if (f && f.size > MAX_PROOF_BYTES) {
-                    setMessage({ tone: 'error', text: 'Le fichier dépasse la taille maximale de 5 Mo.' });
-                    e.target.value = '';
-                    setFile(null);
-                    return;
-                  }
-                  setFile(f);
-                }}
-              />
-            )}
-          </Field>
-        )}
-        <Field label="Commentaire">
-          {(a) => <Textarea id={a.id} aria-describedby={a.describedBy} value={comment} maxLength={1000} onChange={(e) => setComment(e.target.value)} />}
-        </Field>
-        {message && <Alert tone={message.tone}>{message.text}</Alert>}
-        <Button type="submit" loading={busy}>Transmettre</Button>
-      </form>
-    </section>
-  );
 }
 
 // -------------------------------------------------------------- Billet ------

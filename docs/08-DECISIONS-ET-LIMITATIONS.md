@@ -23,6 +23,23 @@ les limites connues de la version livrée.
 | Données de démonstration **séparées** (`seed.sql`, événement marqué « démonstration », bandeau visible) | ne jamais confondre démonstration et production | `seed.sql` ne doit jamais être chargé en production |
 | Aucun compte administrateur pré-créé | aucun mot de passe dans le code | premier super administrateur initialisé une seule fois (voir [Supabase](02-SUPABASE.md), § 8) |
 
+### Paiement sur place et profils par QR code (décembre 2026)
+
+- **Rien n'est payé en ligne.** Le participant choisit un mode de paiement ; un
+  encadreur passe avec la liste des inscrits non payés (*Encaissement sur
+  place*, filtrable par classe / mode, export PDF/Excel/CSV), encaisse devant
+  lui puis clique **Encaissé** : la réservation est confirmée, les billets et
+  l'e-mail E3 partent immédiatement. **Absent** note le passage sans paiement.
+- Les coordonnées (IBAN, numéro Wero, adresse PayPal) ne sont **plus exposées
+  publiquement** (page, suivi, e-mails) : l'équipe les communique sur place.
+- Le dépôt de justificatif côté participant est retiré de l'interface (l'API
+  reste en place pour l'historique).
+- **Profil par QR code** : `/reserver?profil=etudiant` et
+  `/reserver?profil=administration` (QR imprimables dans *QR codes
+  d'inscription*). Le profil n'est plus demandé ; sans QR, un choix de profil
+  de secours s'affiche. Le profil « Administration » reste vérifié par un
+  gestionnaire et la catégorie est revalidée côté serveur.
+
 ## 2. Hypothèses et valeurs par défaut à valider
 
 Aucune de ces valeurs n'a été fournie par le cahier des charges. Elles sont
@@ -31,9 +48,9 @@ Aucune de ces valeurs n'a été fournie par le cahier des charges. Elles sont
 | Sujet | Valeur par défaut | Où la modifier |
 | --- | --- | --- |
 | Date, horaires, lieu, adresse | **non renseignés** (« à confirmer » partout) | *Paramètres › Événement* |
-| Coordonnées Wero, PayPal, virement, espèces | **non renseignées** (signalées « Coordonnées manquantes ») | *Paramètres › Paiement* |
+| Coordonnées Wero, PayPal, virement, espèces | **non renseignées** ; jamais affichées au public, seulement à l'équipe sur l'écran *Encaissement* | *Paramètres › Paiement* |
 | Plans des salles | **provisoires** : S204 = 10 tables rondes de 10 ; S205 et S203 = 5 tables rondes de 6 | *Salles › Éditer le plan* |
-| Durée de blocage d'une réservation non payée | 72 h | *Paramètres › Réservations* |
+| Durée de blocage d'une réservation non payée | **aucune expiration automatique** : la place reste bloquée jusqu'au passage de l'encadreur (ou annulation) ; un délai en heures reste possible | *Paramètres › Réservations* |
 | Quotas prioritaires Administration | 20 places en S204, 6 en S205, 6 en S203 (20 % de la capacité), à l'avant de chaque salle | *Salles* (quota par salle) |
 | Libération des places prioritaires non utilisées | non programmée | *Paramètres › Placement* |
 | Réservations actives par adresse e-mail | 2 | *Paramètres › Réservations* |

@@ -28,9 +28,11 @@ réservation n'est acceptée tant qu'il n'est pas publié.
 1. *Paramètres › Événement* : nom, date, horaires (début, ouverture des portes,
    fin), lieu, adresse, code vestimentaire, conditions d'accès, contact, fuseau.
 2. *Paramètres › Paiement* : coordonnées réelles de chaque moyen (Wero, PayPal,
-   virement, espèces) et instructions ; désactivez les moyens non proposés.
+   virement, espèces) et instructions ; désactivez les moyens non proposés. Les
+   coordonnées ne sont visibles que par l'équipe (écran *Encaissement*).
 3. *Paramètres › Réservations* : ouverture et clôture des ventes, **durée de
-   blocage** des places non payées (72 h par défaut), nombre maximal de
+   blocage** des places non payées (vide par défaut = pas d'expiration
+   automatique, la place attend le passage de l'encadreur), nombre maximal de
    réservations actives par adresse e-mail (2 par défaut), liste d'attente,
    conditions de participation, durée de conservation des données.
 4. *Paramètres › Placement* : stratégie de remplissage, date de libération des
@@ -41,6 +43,8 @@ réservation n'est acceptée tant qu'il n'est pas publié.
 7. *Salles* : capacité, ordre de remplissage, **quota administration** par
    salle ; puis *Éditer le plan* pour reproduire la disposition réelle (voir § 9).
 8. *Utilisateurs* : invitez l'équipe et attribuez les rôles.
+   *QR codes d'inscription* : imprimez le QR « Étudiants » et le QR
+   « Administration » ; chacun ouvre le formulaire avec le bon profil.
 9. *Paramètres › Événement* : passez le statut à **Publié**.
 
 ## 3. Tableau de bord
@@ -95,6 +99,23 @@ extérieur(e) » n'est disponible que pour le second participant d'un pass coupl
 | Annulée / Expirée | places libérées |
 
 ## 5. Paiements
+
+### Encaissement sur place (procédure normale)
+
+Rien n'est payé en ligne : le participant a seulement choisi un mode.
+
+1. *Encaissement sur place* : liste des inscrits non payés, avec le montant dû
+   et le mode choisi. Filtrez par classe / service ou par mode ; exportez la
+   liste en PDF pour le passage dans les classes.
+2. Devant le participant, encaissez (espèces en main, ou virement / Wero /
+   PayPal constaté). Les coordonnées à donner sont dans le volet *Coordonnées
+   à communiquer sur place*.
+3. **Encaissé** : vérifiez le montant et le moyen réellement utilisé puis
+   validez. La réservation est confirmée, les billets et l'e-mail 3 partent.
+4. **Absent** : la réservation reste en attente ; le passage est noté dans la
+   fiche (« Absent le … » s'affiche dans la liste).
+
+### Paiements déclarés (historique)
 
 Aucun paiement n'est validé automatiquement : un justificatif ou une référence
 déclarée place seulement le paiement « à vérifier ».

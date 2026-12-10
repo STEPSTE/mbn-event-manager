@@ -19,7 +19,7 @@ import { isoToZonedInput, zonedInputToIso } from '../lib/tz';
 import type { EventSettings } from '../lib/types';
 
 type FieldType = 'text' | 'textarea' | 'datetime' | 'number' | 'select' | 'checkbox' | 'email' | 'url' | 'tel';
-interface FieldSpec { key: string; label: string; type: FieldType; hint?: string; options?: Array<[string, string]>; min?: number; max?: number; wide?: boolean }
+interface FieldSpec { key: string; label: string; type: FieldType; hint?: string; options?: Array<[string, string]>; min?: number; max?: number; wide?: boolean; optional?: boolean }
 
 const SECTIONS: Array<{ key: string; label: string }> = [
   { key: 'evenement', label: 'Événement' },
@@ -54,8 +54,8 @@ const EVENT_FIELDS: FieldSpec[] = [
 const BOOKING_FIELDS: FieldSpec[] = [
   { key: 'booking_opens_at', label: 'Ouverture des réservations', type: 'datetime', hint: 'Vide : ouvertes dès la publication.' },
   { key: 'booking_closes_at', label: 'Clôture des réservations', type: 'datetime', hint: 'Vide : jusqu’au début de l’événement.' },
-  { key: 'hold_duration_hours', label: 'Durée de blocage d’une place non payée (heures)', type: 'number', min: 1, max: 720,
-    hint: 'Au-delà, la réservation expire et les places sont libérées.' },
+  { key: 'hold_duration_hours', label: 'Durée de blocage d’une place non payée (heures)', type: 'number', min: 1, max: 720, optional: true,
+    hint: 'Vide (recommandé) : pas d’expiration automatique, la place reste bloquée jusqu’au passage d’un encadreur. Sinon, au-delà de ce délai la réservation expire et les places sont libérées.' },
   { key: 'max_active_bookings_per_email', label: 'Réservations actives maximum par adresse e-mail', type: 'number', min: 1, max: 20 },
   { key: 'waitlist_auto_offer', label: 'Proposer automatiquement les places libérées à la liste d’attente', type: 'checkbox' },
   { key: 'participation_terms', label: 'Conditions de participation', type: 'textarea', wide: true },
@@ -84,6 +84,7 @@ function fieldError(spec: FieldSpec, value: unknown): string | null {
   if (spec.type === 'email' && value) return z.string().email().safeParse(value).success ? null : 'Adresse e-mail invalide.';
   if (spec.type === 'url' && value) return /^https:\/\/[^\s]+$/.test(String(value)) ? null : 'L’adresse doit commencer par https://';
   if (spec.type === 'number') {
+    if (spec.optional && value === '') return null;
     const n = Number(value);
     if (value === '' || !Number.isFinite(n) || !Number.isInteger(n)) return 'Nombre entier attendu.';
     if ((spec.min !== undefined && n < spec.min) || (spec.max !== undefined && n > spec.max)) return `Entre ${spec.min} et ${spec.max}.`;
@@ -178,7 +179,7 @@ function EventForm({ title, intro, fields, settings, onSaved }: { title: string;
       const payload = Object.fromEntries(changed.map((f) => {
         const v = values[f.key];
         if (f.type === 'datetime') return [f.key, v ? zonedInputToIso(String(v), zone) : null];
-        if (f.type === 'number') return [f.key, Number(v)];
+        if (f.type === 'number') return [f.key, v === '' ? null : Number(v)];
         if (f.type === 'checkbox') return [f.key, Boolean(v)];
         return [f.key, String(v).trim() === '' ? null : String(v).trim()];
       }));
@@ -267,7 +268,7 @@ function PaymentMethodsForm({ settings, onSaved }: { settings: EventSettings; on
   };
   return (
     <Panel title="Moyens de paiement"
-      intro="Chaque paiement est déclaré par le participant puis validé manuellement par un responsable financier. Seules les coordonnées renseignées ici sont affichées aux participants."
+      intro="Le participant choisit seulement un mode : rien n’est payé en ligne. Un encadreur passe avec la liste des inscrits et encaisse sur place. Les coordonnées ci-dessous ne sont visibles que par l’équipe, sur l’écran Encaissement."
       footer={<Button icon={<Save className="size-4" aria-hidden />} onClick={save} loading={busy} disabled={!dirty}>Enregistrer</Button>}>
       {error && <Alert tone="error">{error}</Alert>}
       <div className="grid gap-4 xl:grid-cols-2">

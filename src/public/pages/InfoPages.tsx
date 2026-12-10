@@ -226,7 +226,9 @@ export function TermsPage() {
       <h2>Principes de la réservation</h2>
       <ul className="list-disc space-y-2 pl-5">
         <li>Une réservation n’est confirmée qu’après validation manuelle du paiement par l’équipe{data?.categories.some((c) => c.requires_verification) ? ' et, pour la catégorie Administration, vérification de l’appartenance' : ''}.</li>
-        <li>Les places sont bloquées temporairement pendant {e?.hold_duration_hours ?? '—'} heures ; sans paiement validé dans ce délai, la réservation expire.</li>
+        <li>{e?.hold_duration_hours
+          ? `Les places sont bloquées pendant ${e.hold_duration_hours} heures ; sans paiement encaissé dans ce délai, la réservation expire.`
+          : 'Les places restent bloquées jusqu’au passage d’un encadreur, qui encaisse le paiement sur place.'}</li>
         <li>Le placement (salle, table, place) est attribué par l’organisation. Les participants d’un pass couple sont placés côte à côte.</li>
         <li>Chaque participant reçoit un billet nominatif avec un QR code valable pour une seule entrée. Seule la version la plus récente d’un billet est valable.</li>
       </ul>

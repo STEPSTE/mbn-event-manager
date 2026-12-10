@@ -1,5 +1,8 @@
-// Instructions de paiement : seules les coordonnées réellement renseignées par
-// l'organisation sont affichées. Rien n'est inventé.
+// Paiement sur place : le participant choisit seulement son mode de paiement ;
+// un encadreur passe avec la liste des inscrits et encaisse devant lui.
+// Les coordonnées éventuellement renseignées (numéro Wero, IBAN…) sont
+// réservées aux encadreurs, qui les communiquent sur place : elles ne sont
+// jamais affichées au public. Rien n'est inventé.
 import type { PaymentInstructions, PaymentMethod } from './types.ts';
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -83,5 +86,22 @@ export function referenceReminder(method: PaymentMethod | undefined, reference: 
   }
 }
 
-export const MISSING_DETAILS_MESSAGE =
-  "Les coordonnées de paiement vous seront communiquées prochainement par l'organisation. N'effectuez aucun paiement avant de les avoir reçues.";
+/** Message commun : aucun paiement en ligne. */
+export const ON_SITE_PAYMENT_MESSAGE =
+  "Rien à payer en ligne. Un encadreur passe avec la liste des inscrits et encaisse le paiement devant vous ; votre billet arrive ensuite par e-mail.";
+
+/** Ce que le participant prépare pour le passage de l'encadreur, selon le mode choisi. */
+export function onSitePreparation(method: PaymentMethod | undefined, amount: string): string {
+  switch (method) {
+    case 'wero':
+      return `Vous payez ${amount} par Wero devant l'encadreur, au moment de son passage. Il vous indique le numéro sur place.`;
+    case 'paypal':
+      return `Vous payez ${amount} par PayPal devant l'encadreur, au moment de son passage. Il vous indique l'adresse sur place.`;
+    case 'bank_transfer':
+      return `Vous faites le virement de ${amount} pendant le passage de l'encadreur. Il vous donne les coordonnées sur place.`;
+    case 'cash':
+      return `Préparez ${amount} en espèces pour le passage de l'encadreur. Un reçu vous est remis.`;
+    default:
+      return `Vous réglez ${amount} directement à l'encadreur lors de son passage.`;
+  }
+}

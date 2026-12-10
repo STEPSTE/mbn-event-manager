@@ -1,37 +1,44 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/inter';
-@import '@fontsource/playfair-display/500.css';
-@import '@fontsource/playfair-display/600.css';
-@import '@fontsource/playfair-display/700.css';
+@import '@fontsource/unbounded/600.css';
+@import '@fontsource/unbounded/700.css';
+@import '@fontsource/unbounded/800.css';
 
 /* ------------------------------------------------------------------
-   Design system MBN — palette et typographies
-   Contrastes vérifiés (WCAG 2.2 AA) : l'or #D4AF67 n'est utilisé en
-   texte que sur fond sombre ; sur fond clair, utiliser gold-dark.
+   Design system MBN — couleurs de l'école (logo MBN Global Education)
+   Noms de jetons conservés pour la compatibilité :
+     night    = bleu nuit (textes, fonds sombres)
+     burgundy = rouge MBN (actions principales, texte blanc 5:1)
+     gold     = orange des lauriers (accents ; en texte seulement sur fond
+                sombre — sur fond clair, utiliser gold-dark)
+   Contrastes vérifiés (WCAG 2.2 AA).
    ------------------------------------------------------------------ */
 @theme {
-  --color-night: #101828;
-  --color-night-700: #1d2939;
-  --color-night-600: #344054;
-  --color-burgundy: #701d35;
-  --color-burgundy-700: #5a172b;
-  --color-burgundy-50: #f8eef1;
-  --color-gold: #d4af67;
-  --color-gold-300: #e6cf9f;
-  --color-gold-dark: #7a5c22;
-  --color-ivory: #faf7f2;
-  --color-ivory-200: #f1e9dc;
-  --color-forest: #164b3c;
-  --color-forest-50: #e8f2ee;
-  --color-muted: #5b6472;
-  --color-line: #eadfcd;
+  --color-night: #0a0f2c;
+  --color-night-700: #141b45;
+  --color-night-600: #353c5e;
+  --color-burgundy: #db051d;
+  --color-burgundy-700: #b00418;
+  --color-burgundy-50: #fdecee;
+  --color-gold: #e28629;
+  --color-gold-300: #f2a65a;
+  --color-gold-dark: #9a5410;
+  --color-ivory: #f4f6fb;
+  --color-ivory-200: #e6ebf4;
+  --color-forest: #1e7a3e;
+  --color-forest-50: #e3f6ea;
+  --color-muted: #4e5672;
+  --color-line: #dce2ee;
+  --color-mbn: #17128a;
+  --color-electric: #2343e6;
+  --color-steel: #a9bbd0;
 
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-display: 'Playfair Display', Georgia, 'Times New Roman', serif;
-  --font-display--font-feature-settings: 'lnum' 1;
+  --font-display: 'Unbounded', 'Inter Variable', system-ui, sans-serif;
 
-  --radius-card: 14px;
-  --shadow-card: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 24px -12px rgb(16 24 40 / 0.18);
+  --radius-card: 18px;
+  --shadow-card: 0 1px 2px rgb(10 15 44 / 0.06), 0 10px 28px -14px rgb(10 15 44 / 0.28);
+  --shadow-deep: 0 30px 50px rgb(10 15 44 / 0.42), 0 8px 16px rgb(10 15 44 / 0.28);
 }
 
 @layer base {
@@ -44,7 +51,7 @@
   }
   h1, h2, h3 {
     @apply font-display;
-    font-variant-numeric: lining-nums;
+    letter-spacing: -0.01em;
   }
   :focus-visible {
     outline: 3px solid var(--color-gold);
@@ -80,6 +87,83 @@
   .sr-only-focusable:not(:focus):not(:focus-within) {
     @apply sr-only;
   }
+}
+
+/* ------------------------------------------------------------------
+   Site public : fond animé (image granuleuse fournie par l'école), traits
+   de bleu, tickets à encoches, relief. Tout s'arrête avec
+   « réduire les animations » (règle globale ci-dessus).
+   ------------------------------------------------------------------ */
+@layer components {
+  .public-bg {
+    position: relative;
+    isolation: isolate;
+    background-color: var(--color-steel);
+  }
+  .public-bg::before,
+  .public-bg::after {
+    content: '';
+    position: fixed;
+    inset: -20%;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .public-bg::before {
+    background: url('/brand/fond-gala.jpg') center / cover no-repeat;
+    animation: mbn-drift 14s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+  .public-bg::after {
+    inset: -30%;
+    background:
+      linear-gradient(115deg, transparent 40%, rgb(35 67 230 / 0.55) 45%, rgb(140 165 255 / 0.45) 46.5%, rgb(35 67 230 / 0.5) 48%, transparent 53%),
+      linear-gradient(115deg, transparent 63%, rgb(35 67 230 / 0.38) 66.5%, transparent 70%),
+      linear-gradient(115deg, transparent 17%, rgb(60 95 255 / 0.32) 20.5%, transparent 24%),
+      radial-gradient(circle at 75% 30%, rgb(35 67 230 / 0.35), transparent 35%);
+    filter: blur(5px);
+    animation: mbn-streaks 9s ease-in-out infinite alternate, mbn-glow 3.5s ease-in-out infinite;
+  }
+  /* Ticket : encoches découpées sur les côtés (le fond animé se voit au travers) */
+  .bite-b {
+    mask: radial-gradient(circle at 0 100%, transparent 12px, #000 12.5px) left / 51% 100% no-repeat,
+          radial-gradient(circle at 100% 100%, transparent 12px, #000 12.5px) right / 51% 100% no-repeat;
+  }
+  .bite-t {
+    mask: radial-gradient(circle at 0 0, transparent 12px, #000 12.5px) left / 51% 100% no-repeat,
+          radial-gradient(circle at 100% 0, transparent 12px, #000 12.5px) right / 51% 100% no-repeat;
+  }
+  .bite-sm-y {
+    mask: radial-gradient(circle at 0 50%, transparent 8px, #000 8.5px) left / 51% 100% no-repeat,
+          radial-gradient(circle at 100% 50%, transparent 8px, #000 8.5px) right / 51% 100% no-repeat;
+  }
+  .tilt3d {
+    animation: mbn-tilt 8s ease-in-out infinite;
+    will-change: transform;
+  }
+  .shadow-deep {
+    box-shadow: var(--shadow-deep);
+  }
+  .txt3d {
+    text-shadow: 0 1px 0 #d9dbe8, 0 2px 0 #a9acc4, 0 3px 0 #7e82a0, 0 4px 0 #5a5e7e, 0 8px 14px rgb(0 0 0 / 0.6);
+  }
+}
+
+@keyframes mbn-drift {
+  0% { transform: translate3d(-7%, -5%, 0) scale(1.02) rotate(-2deg); }
+  50% { transform: translate3d(6%, 3%, 0) scale(1.14) rotate(2deg); }
+  100% { transform: translate3d(-2%, 7%, 0) scale(1.08) rotate(-1deg); }
+}
+@keyframes mbn-streaks {
+  0% { transform: translate3d(-20%, -4%, 0); }
+  100% { transform: translate3d(20%, 4%, 0); }
+}
+@keyframes mbn-glow {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+@keyframes mbn-tilt {
+  0%, 100% { transform: perspective(900px) rotateX(5deg) rotateY(-7deg); }
+  50% { transform: perspective(900px) rotateX(-4deg) rotateY(7deg) translateZ(14px); }
 }
 
 @media print {

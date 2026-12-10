@@ -1,16 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useForm, useWatch, type Resolver, type UseFormReturn } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
-  ArrowLeft, ArrowRight, BadgeCheck, Banknote, Building2, Check, CreditCard, FileUp, GraduationCap, Hourglass,
-  Info, Landmark, Smartphone, Users,
+  ArrowLeft, ArrowRight, BadgeCheck, Banknote, Building2, Check, CreditCard, GraduationCap, Hourglass,
+  Info, Landmark, QrCode, Smartphone, Users,
 } from 'lucide-react';
 import { formatCents } from '@shared/format.ts';
-import { MAX_PROOF_BYTES } from '@shared/proof-file.ts';
 import { PaymentInstructionsPanel } from '@/components/PaymentInstructionsPanel';
 import { Alert, Badge, Button, Checkbox, Field, Input, Select, Spinner, Textarea } from '@/components/ui';
-import { callFunction, rpc } from '@/lib/api';
+import { rpc } from '@/lib/api';
 import { cn } from '@/lib/cn';
 import { env } from '@/lib/env';
 import { AppError, errorCode, errorMessage } from '@/lib/errors';
@@ -18,8 +17,9 @@ import type { CreateBookingResult, PaymentMethod, PublicCategory, PublicEvent, P
 import { usePublicEvent } from '../PublicEventContext';
 import { bookingWindowText } from '../eventText';
 import { bookingStepSchema, toBookingPayload, type BookingFormValues } from '../booking/schema';
+import { resolveProfile, safeSessionStorage, type QrProfile } from '../booking/profile';
 
-const STEPS = ['Profil et pass', 'Participants', 'Récapitulatif et paiement'] as const;
+const STEPS = ['Mon pass', 'Participants', 'Récapitulatif et paiement'] as const;
 type Step = 1 | 2 | 3;
 
 const METHOD_ICONS: Record<PaymentMethod, typeof CreditCard> = {
@@ -35,8 +35,6 @@ export interface ConfirmationState {
   passName: string;
   categoryLabel: string;
   participants: string[];
-  proof: 'uploaded' | 'failed' | null;
-  proofError?: string;
 }
 
 export function BookingPage() {
@@ -54,25 +52,32 @@ export function BookingPage() {
   if (!data || data.booking_state !== 'open') {
     return (
       <div className="container-page max-w-2xl py-16">
+        <div className="rounded-[28px] bg-ivory/95 p-6 shadow-deep sm:p-8">
         <h1 className="text-3xl font-semibold">Réservation</h1>
         <Alert tone="info" className="mt-6">
           {data ? bookingWindowText(data.booking_state, data.event) : 'La billetterie ouvrira prochainement.'}
         </Alert>
+        </div>
       </div>
     );
   }
   return <BookingWizard pub={data} onBooked={() => void reload()} />;
 }
 
+function profileAvailable(pub: PublicEvent, p: QrProfile | null): QrProfile | null {
+  return p && pub.categories.some((c) => c.code === p) ? p : null;
+}
+
 function BookingWizard({ pub, onBooked }: { pub: PublicEvent; onBooked: () => void }) {
   const navigate = useNavigate();
+  const [search] = useSearchParams();
+  // Profil connu par le QR code scanné : pas de choix du profil dans le formulaire.
+  const [qrProfile] = useState(() => profileAvailable(pub, resolveProfile(search, safeSessionStorage())));
   const [step, setStep] = useState<Step>(1);
   const stepRef = useRef<Step>(1);
   const startedAt = useRef(Date.now());
   const headingRef = useRef<HTMLHeadingElement>(null);
   const [submitError, setSubmitError] = useState<AppError | null>(null);
-  const [proofFile, setProofFile] = useState<File | null>(null);
-  const [proofError, setProofError] = useState<string | null>(null);
 
   // Validation de l'étape courante uniquement (schéma dynamique selon profil et pass)
   const resolver: Resolver<BookingFormValues> = (values, context, options) => {
@@ -84,12 +89,12 @@ function BookingWizard({ pub, onBooked }: { pub: PublicEvent; onBooked: () => vo
     resolver,
     mode: 'onTouched',
     defaultValues: {
-      category: '',
+      category: qrProfile ?? '',
       ticket_type_id: '',
       seats_count: 1,
       accept_waitlist: false,
       p1: { first_name: '', last_name: '', email: '', email_confirm: '', phone: '', institution: '', campus: '', class_name: '', job_title: '' },
-      p2: { first_name: '', last_name: '', category: 'guest', email: '', institution: '', class_name: '', job_title: '' },
+      p2: { first_name: '', last_name: '', category: qrProfile ?? 'guest', email: '', institution: '', class_name: '', job_title: '' },
       payment_method: '',
       transaction_reference: '',
       comment: '',
@@ -114,27 +119,10 @@ function BookingWizard({ pub, onBooked }: { pub: PublicEvent; onBooked: () => vo
 
   const submit = form.handleSubmit(async (v) => {
     setSubmitError(null);
-    setProofError(null);
     try {
       const result = await rpc<CreateBookingResult>('create_booking', {
         p_payload: toBookingPayload(v, startedAt.current, env.eventSlug),
       });
-      let proof: ConfirmationState['proof'] = null;
-      let proofMsg: string | undefined;
-      if (proofFile && result.status === 'pending') {
-        try {
-          const fd = new FormData();
-          fd.set('reference', result.reference);
-          fd.set('token', result.tracking_token);
-          fd.set('file', proofFile);
-          if (v.transaction_reference) fd.set('transaction_reference', v.transaction_reference);
-          await callFunction('submit-payment-proof', fd);
-          proof = 'uploaded';
-        } catch (e) {
-          proof = 'failed';
-          proofMsg = errorMessage(e);
-        }
-      }
       const state: ConfirmationState = {
         result,
         email: v.p1.email.trim(),
@@ -144,8 +132,6 @@ function BookingWizard({ pub, onBooked }: { pub: PublicEvent; onBooked: () => vo
           `${v.p1.first_name} ${v.p1.last_name}`,
           ...(v.seats_count === 2 && v.p2 ? [`${v.p2.first_name} ${v.p2.last_name}`] : []),
         ],
-        proof,
-        proofError: proofMsg,
       };
       onBooked();
       navigate('/reservation/confirmee', { state, replace: true });
@@ -156,19 +142,35 @@ function BookingWizard({ pub, onBooked }: { pub: PublicEvent; onBooked: () => vo
   });
 
   return (
-    <div className="container-page max-w-3xl py-10 sm:py-14">
-      <p className="eyebrow text-gold-dark">{pub.event.name}</p>
-      <h1 className="mt-2 text-3xl font-semibold sm:text-4xl">Réserver ma place</h1>
+    <div className="container-page max-w-3xl py-8 sm:py-12">
+      <div className="shadow-deep rounded-[28px]">
+      {/* Haut du billet : titre, profil, progression */}
+      <header className="bite-b rounded-t-[28px] bg-night px-6 pt-7 pb-9 text-white sm:px-9">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="eyebrow text-gold">{pub.event.name}</p>
+          {category && (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-gold px-3 py-1 text-xs font-bold text-night" data-testid="booking-profile">
+              {category.code === 'staff' ? <Building2 className="size-3.5" aria-hidden /> : <GraduationCap className="size-3.5" aria-hidden />}
+              {category.label}{qrProfile && <span className="sr-only"> (profil du QR code)</span>}
+            </span>
+          )}
+        </div>
+        <h1 className="txt3d mt-3 text-3xl font-bold sm:text-4xl">Réserver ma place</h1>
+        {qrProfile && (
+          <p className="mt-2 flex items-center gap-1.5 text-sm text-steel">
+            <QrCode className="size-4" aria-hidden />Profil reconnu grâce au QR code scanné.
+          </p>
+        )}
 
-      <ol className="mt-8 grid grid-cols-3 gap-2" aria-label="Étapes de la réservation">
+      <ol className="mt-7 grid grid-cols-3 gap-2" aria-label="Étapes de la réservation">
         {STEPS.map((label, i) => {
           const n = (i + 1) as Step;
           const state = n < step ? 'done' : n === step ? 'current' : 'todo';
           return (
             <li key={label} aria-current={state === 'current' ? 'step' : undefined} className="flex flex-col gap-2">
-              <span className={cn('h-1.5 rounded-full', state === 'todo' ? 'bg-night/10' : state === 'done' ? 'bg-forest' : 'bg-burgundy')} />
-              <span className={cn('flex items-center gap-1.5 text-xs font-semibold sm:text-sm', state === 'todo' ? 'text-muted' : 'text-night')}>
-                {state === 'done' ? <Check className="size-4 text-forest" aria-hidden /> : <span aria-hidden>{n}.</span>}
+              <span className={cn('h-1.5 rounded-full', state === 'todo' ? 'bg-white/15' : state === 'done' ? 'bg-gold' : 'bg-burgundy')} />
+              <span className={cn('flex items-center gap-1.5 text-xs font-semibold sm:text-sm', state === 'todo' ? 'text-white/55' : 'text-white')}>
+                {state === 'done' ? <Check className="size-4 text-gold" aria-hidden /> : <span aria-hidden>{n}.</span>}
                 <span className="truncate">{label}</span>
                 {state === 'done' && <span className="sr-only">(terminée)</span>}
               </span>
@@ -176,7 +178,10 @@ function BookingWizard({ pub, onBooked }: { pub: PublicEvent; onBooked: () => vo
           );
         })}
       </ol>
+      </header>
 
+      {/* Bas du billet : le formulaire, sous la ligne de déchirure */}
+      <div className="bite-t rounded-b-[28px] border-t-2 border-dashed border-night/15 bg-white px-6 pt-8 pb-8 sm:px-9">
       <form onSubmit={(e) => { e.preventDefault(); if (step < 3) void next(); else void submit(); }} noValidate className="mt-8">
         {/* Champ piège anti-robots (invisible pour les utilisateurs) */}
         <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
@@ -187,13 +192,10 @@ function BookingWizard({ pub, onBooked }: { pub: PublicEvent; onBooked: () => vo
           {step}. {STEPS[step - 1]}
         </h2>
 
-        {step === 1 && <StepProfile pub={pub} form={form} />}
+        {step === 1 && <StepProfile pub={pub} form={form} profileFixed={qrProfile !== null} />}
         {step === 2 && <StepParticipants pub={pub} form={form} />}
         {step === 3 && (
-          <StepRecap
-            pub={pub} form={form} pass={pass} category={category}
-            proofFile={proofFile} setProofFile={setProofFile} proofError={proofError} setProofError={setProofError}
-          />
+          <StepRecap pub={pub} form={form} pass={pass} category={category} />
         )}
 
         {submitError && (
@@ -218,12 +220,14 @@ function BookingWizard({ pub, onBooked }: { pub: PublicEvent; onBooked: () => vo
               Continuer
             </Button>
           ) : (
-            <Button type="submit" size="lg" loading={form.formState.isSubmitting}>
+            <Button type="submit" size="lg" loading={form.formState.isSubmitting} className="w-full sm:w-auto">
               {values.accept_waitlist ? 'M’inscrire sur la liste d’attente' : 'Confirmer ma réservation'}
             </Button>
           )}
         </div>
       </form>
+      </div>
+      </div>
     </div>
   );
 }
@@ -247,7 +251,7 @@ function ChoiceCard({ selected, disabled, onSelect, children, name, value, label
   );
 }
 
-function StepProfile({ pub, form }: { pub: PublicEvent; form: UseFormReturn<BookingFormValues> }) {
+function StepProfile({ pub, form, profileFixed }: { pub: PublicEvent; form: UseFormReturn<BookingFormValues>; profileFixed: boolean }) {
   const values = useWatch({ control: form.control });
   const errors = form.formState.errors;
   const category = pub.categories.find((c) => c.code === values.category);
@@ -260,8 +264,9 @@ function StepProfile({ pub, form }: { pub: PublicEvent; form: UseFormReturn<Book
 
   return (
     <div className="mt-6 space-y-8">
-      <fieldset>
+      {!profileFixed && <fieldset>
         <legend className="text-base font-semibold">Je suis…</legend>
+        <p className="mt-1 text-sm text-muted">Astuce : le QR code affiché par l’école ouvre directement le bon profil.</p>
         <div className="mt-3 grid gap-4 sm:grid-cols-2" role="radiogroup">
           {pub.categories.map((c) => (
             <ChoiceCard
@@ -285,13 +290,18 @@ function StepProfile({ pub, form }: { pub: PublicEvent; form: UseFormReturn<Book
           ))}
         </div>
         {errors.category && <p className="mt-2 text-sm text-red-700" role="alert">{errors.category.message}</p>}
-      </fieldset>
+      </fieldset>}
+      {profileFixed && category?.requires_verification && (
+        <p className="flex items-center gap-1.5 text-sm font-medium text-gold-dark">
+          <BadgeCheck className="size-4" aria-hidden /> Appartenance à l’administration vérifiée par un gestionnaire.
+        </p>
+      )}
 
       {category && <PassChoice category={category} values={values as BookingFormValues} onSelect={selectPass} currency={pub.event.currency} />}
       {errors.ticket_type_id && <p className="text-sm text-red-700" role="alert">{errors.ticket_type_id.message}</p>}
 
       <Alert tone="info">
-        Les places sont attribuées automatiquement par l’organisation (salle, table et place). Elles vous seront communiquées avec vos billets, après validation du paiement.
+        Les places sont attribuées automatiquement par l’organisation (salle, table et place). Elles vous seront communiquées avec vos billets, une fois le paiement encaissé sur place.
       </Alert>
     </div>
   );
@@ -302,7 +312,7 @@ function PassChoice({ category, values, onSelect, currency }: {
 }) {
   return (
     <fieldset>
-      <legend className="text-base font-semibold">Mon pass</legend>
+      <legend className="text-base font-semibold">Choisissez votre pass</legend>
       <div className="mt-3 grid gap-4 sm:grid-cols-2" role="radiogroup">
         {category.passes.map((p) => {
           const selected = values.ticket_type_id === p.id;
@@ -336,7 +346,7 @@ function PassChoice({ category, values, onSelect, currency }: {
       </div>
       {values.accept_waitlist && (
         <Alert tone="warning" className="mt-4" title="Inscription sur liste d’attente">
-          Aucune place compatible n’est disponible pour le moment. Si une place se libère, vous recevrez un e-mail avec les instructions de paiement. N’effectuez aucun paiement avant cette confirmation.
+          Aucune place compatible n’est disponible pour le moment. Si une place se libère, vous recevrez un e-mail : le paiement se fera ensuite sur place, auprès d’un encadreur. Rien à payer d’ici là.
         </Alert>
       )}
     </fieldset>
@@ -440,14 +450,12 @@ function StepParticipants({ pub, form }: { pub: PublicEvent; form: UseFormReturn
 }
 
 // ------------------------------------------------------------- Étape 3 ----
-function StepRecap({ pub, form, pass, category, proofFile, setProofFile, proofError, setProofError }: {
+function StepRecap({ pub, form, pass, category }: {
   pub: PublicEvent; form: UseFormReturn<BookingFormValues>; pass?: PublicPass; category?: PublicCategory;
-  proofFile: File | null; setProofFile: (f: File | null) => void; proofError: string | null; setProofError: (s: string | null) => void;
 }) {
   const { register, formState: { errors } } = form;
   const values = useWatch({ control: form.control }) as BookingFormValues;
   const method = pub.payment_methods.find((m) => m.code === values.payment_method);
-  const [paidAlready, setPaidAlready] = useState(false);
   const participants = useMemo(() => [
     `${values.p1.first_name} ${values.p1.last_name}`,
     ...(values.seats_count === 2 && values.p2 ? [`${values.p2.first_name} ${values.p2.last_name}`] : []),
@@ -472,7 +480,8 @@ function StepRecap({ pub, form, pass, category, proofFile, setProofFile, proofEr
       </section>
 
       <fieldset>
-        <legend className="text-base font-semibold">{values.accept_waitlist ? 'Moyen de paiement envisagé' : 'Moyen de paiement'}</legend>
+        <legend className="text-base font-semibold">{values.accept_waitlist ? 'Moyen de paiement envisagé' : 'Comment paierez-vous l’encadreur ?'}</legend>
+        <p className="mt-1 text-sm text-muted">Rien à payer en ligne : choisissez simplement le mode que vous utiliserez sur place.</p>
         {pub.payment_methods.length === 0 && <Alert tone="warning" className="mt-3">Aucun moyen de paiement n’est encore configuré. Merci de réessayer plus tard.</Alert>}
         <div className="mt-3 grid gap-3 sm:grid-cols-2" role="radiogroup">
           {pub.payment_methods.map((m) => {
@@ -493,50 +502,14 @@ function StepRecap({ pub, form, pass, category, proofFile, setProofFile, proofEr
       </fieldset>
 
       {method && !values.accept_waitlist && (
-        <section aria-label="Instructions de paiement" className="space-y-3">
-          <h3 className="font-sans text-base font-semibold">Instructions — {method.label}</h3>
-          <PaymentInstructionsPanel instructions={method} />
+        <section aria-label="Paiement sur place" className="space-y-3">
+          <PaymentInstructionsPanel instructions={method} amount={pass ? formatCents(pass.price_cents, pub.event.currency) : '—'} />
           <p className="text-sm text-muted">
-            Votre référence de réservation s’affichera à l’étape suivante et vous sera envoyée par e-mail : indiquez-la avec votre paiement.
-            Vos places sont bloquées pendant {pub.event.hold_duration_hours} heures. Chaque paiement est vérifié manuellement par l’équipe.
+            {pub.event.hold_duration_hours
+              ? `Vos places sont bloquées pendant ${pub.event.hold_duration_hours} heures, le temps qu’un encadreur passe encaisser.`
+              : 'Vos places restent bloquées jusqu’au passage de l’encadreur.'}{' '}
+            Votre billet nominatif (QR code) vous est envoyé par e-mail dès que le paiement est encaissé.
           </p>
-        </section>
-      )}
-
-      {!values.accept_waitlist && (
-        <section className="rounded-2xl border border-line bg-white p-5">
-          <Checkbox label="J’ai déjà effectué mon paiement" checked={paidAlready} onChange={(e) => setPaidAlready(e.target.checked)} />
-          {paidAlready && (
-            <div className="mt-4 grid gap-4">
-              <Field label="Référence de la transaction" hint="Facultatif : numéro ou libellé de l’opération." error={errors.transaction_reference?.message}>
-                {(a) => <Input id={a.id} aria-describedby={a.describedBy} invalid={a.invalid} {...register('transaction_reference')} />}
-              </Field>
-              <Field label="Justificatif de paiement" hint="Facultatif — PDF, JPEG, PNG, WebP ou HEIC, 5 Mo maximum." error={proofError ?? undefined}>
-                {(a) => (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <input
-                      id={a.id} aria-describedby={a.describedBy} type="file"
-                      accept="application/pdf,image/jpeg,image/png,image/webp,image/heic,.heic"
-                      className="block w-full cursor-pointer text-sm file:mr-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-burgundy-50 file:px-4 file:py-2.5 file:font-semibold file:text-burgundy"
-                      onChange={(ev) => {
-                        const f = ev.target.files?.[0] ?? null;
-                        if (f && f.size > MAX_PROOF_BYTES) {
-                          setProofError('Le fichier dépasse la taille maximale de 5 Mo.');
-                          setProofFile(null);
-                          ev.target.value = '';
-                          return;
-                        }
-                        setProofError(null);
-                        setProofFile(f);
-                      }}
-                    />
-                    {proofFile && <span className="flex items-center gap-1 text-sm text-forest"><FileUp className="size-4" aria-hidden />{proofFile.name}</span>}
-                  </div>
-                )}
-              </Field>
-              <p className="text-xs text-muted">Un justificatif ne valide pas automatiquement le paiement : il est vérifié par l’équipe.</p>
-            </div>
-          )}
         </section>
       )}
 

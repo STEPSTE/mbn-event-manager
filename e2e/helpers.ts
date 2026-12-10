@@ -26,8 +26,10 @@ export function uniqueEmail(prefix: string): string {
 
 /** Réservation publique complète (3 étapes). Renvoie la référence et l'URL de suivi. */
 export async function bookPublic(page: Page, opts: { pass: 'Pass Solo' | 'Pass Couple'; email: string; method?: string }) {
-  await page.goto('/reserver');
-  await page.getByRole('radio', { name: 'Étudiant' }).check({ force: true });
+  // Lien du QR code « Étudiants » : le profil est connu, il n'est pas demandé.
+  await page.goto('/reserver?profil=etudiant');
+  await expect(page.getByTestId('booking-profile')).toContainText('Étudiant');
+  await expect(page.getByRole('radio', { name: 'Étudiant' })).toHaveCount(0);
   await page.getByRole('radio', { name: new RegExp(opts.pass) }).check({ force: true });
   await page.getByRole('button', { name: 'Continuer' }).click();
   await page.getByLabel(/^Prénom/).first().fill('Camille');

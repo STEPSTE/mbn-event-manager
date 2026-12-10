@@ -1,6 +1,6 @@
 // Tableau de bord : indicateurs clés, actions à traiter et graphiques.
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, BadgeCheck, CreditCard, MailWarning, RefreshCw, Users } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BadgeCheck, CreditCard, MailWarning, RefreshCw, Users, HandCoins } from 'lucide-react';
 import { Button, Spinner } from '@/components/ui';
 import { rpc } from '@/lib/api';
 import { useAsync } from '@/lib/useAsync';
@@ -64,7 +64,8 @@ export default function DashboardPage() {
       <section aria-labelledby="todo-title">
         <h2 id="todo-title" className="mb-3 text-base font-semibold text-night">À traiter</h2>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          {can('payments.read') && <TodoItem count={k.payments_declared} label="paiement(s) déclaré(s) à vérifier" to="/admin/paiements" icon={<CreditCard className="size-5" aria-hidden />} />}
+          {can('payments.validate') && <TodoItem count={s.pending ?? 0} label="réservation(s) à encaisser sur place" to="/admin/encaissement" icon={<HandCoins className="size-5" aria-hidden />} />}
+          {can('payments.read') && k.payments_declared > 0 && <TodoItem count={k.payments_declared} label="paiement(s) déclaré(s) à vérifier" to="/admin/paiements" icon={<CreditCard className="size-5" aria-hidden />} />}
           {can('bookings.read') && <TodoItem count={k.category_to_verify} label="catégorie(s) Administration à vérifier" to="/admin/reservations?verification=pending" icon={<BadgeCheck className="size-5" aria-hidden />} />}
           {can('bookings.read') && <TodoItem count={k.needs_attention} label="réservation(s) nécessitant une intervention" to="/admin/reservations?needs_attention=1" icon={<AlertTriangle className="size-5" aria-hidden />} />}
           {can('communications.send') && <TodoItem count={k.emails_failed} label="e-mail(s) en échec" to="/admin/communications?onglet=file&status=failed" icon={<MailWarning className="size-5" aria-hidden />} />}

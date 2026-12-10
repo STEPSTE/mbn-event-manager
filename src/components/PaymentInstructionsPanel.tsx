@@ -1,47 +1,27 @@
-import { ExternalLink } from 'lucide-react';
-import { MISSING_DETAILS_MESSAGE, paymentInstructionLines, referenceReminder } from '@shared/payment.ts';
+import { HandCoins } from 'lucide-react';
+import { ON_SITE_PAYMENT_MESSAGE, onSitePreparation } from '@shared/payment.ts';
 import type { PaymentInstructions } from '@/lib/types';
-import { Alert, CopyButton } from '@/components/ui';
 
-/** Coordonnées de paiement réellement configurées (rien n'est inventé). */
-export function PaymentInstructionsPanel({ instructions, reference, compact }: {
-  instructions: PaymentInstructions | null | undefined; reference?: string; compact?: boolean;
+/**
+ * Paiement sur place : rappelle le mode choisi et ce qu'il faut préparer.
+ * Aucune coordonnée (numéro, IBAN…) n'est affichée au public : l'encadreur
+ * les communique au moment de son passage.
+ */
+export function PaymentInstructionsPanel({ instructions, amount, compact }: {
+  instructions: PaymentInstructions | null | undefined; amount: string; compact?: boolean;
 }) {
-  const lines = paymentInstructionLines(instructions);
   if (!instructions) return null;
-  if (lines.length === 0) {
-    return <Alert tone="warning">{MISSING_DETAILS_MESSAGE}</Alert>;
-  }
   return (
-    <div className="space-y-3">
-      <dl className="divide-y divide-line rounded-xl border border-line bg-white">
-        {lines.map((l) => (
-          <div key={l.label} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5">
-            <dt className="text-sm text-muted">{l.label}</dt>
-            <dd className="flex items-center gap-1 text-sm font-semibold break-all text-night">
-              {l.href ? (
-                <a href={l.href} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-burgundy underline underline-offset-2">
-                  Ouvrir le lien <ExternalLink className="size-3.5" aria-hidden />
-                  <span className="sr-only">(nouvel onglet)</span>
-                </a>
-              ) : (
-                <>
-                  <span className={l.copyable ? 'font-mono' : undefined}>{l.value}</span>
-                  {l.copyable && <CopyButton value={l.value} />}
-                </>
-              )}
-            </dd>
-          </div>
-        ))}
-      </dl>
+    <div className="rounded-2xl bg-[#1c1c24] p-4 text-[#e4e6f2]">
+      <p className="flex items-center gap-2 text-sm font-bold text-gold-300">
+        <HandCoins className="size-4.5" aria-hidden />
+        {instructions.label} · à payer sur place
+      </p>
+      <p className="mt-1.5 text-sm leading-relaxed">{onSitePreparation(instructions.method, amount)}</p>
       {instructions.instructions?.trim() && !compact && (
-        <p className="text-sm whitespace-pre-line text-night-600">{instructions.instructions.trim()}</p>
+        <p className="mt-2 text-sm whitespace-pre-line text-white/85">{instructions.instructions.trim()}</p>
       )}
-      {reference && (
-        <p className="rounded-lg bg-gold/15 px-3 py-2 text-sm text-night">
-          <strong>Important :</strong> {referenceReminder(instructions.method, reference)}
-        </p>
-      )}
+      <p className="mt-2 text-xs text-white/70">{ON_SITE_PAYMENT_MESSAGE}</p>
     </div>
   );
 }

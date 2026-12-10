@@ -25,8 +25,8 @@ select tests.eq((select res ->> 'payment_method' from r where n = 4), 'cash', 's
 select tests.ok((select bool_and(res ->> 'reference' ~ '^GALA-[A-Z0-9]{6}$') from r), 'référence unique au format GALA-XXXXXX');
 select tests.ok((select bool_and(length(res ->> 'tracking_token') >= 30) from r), 'jeton de suivi sécurisé renvoyé');
 select tests.ok((select bool_and(res ->> 'status' = 'pending' and res ->> 'payment_status' = 'unpaid') from r), 'statut « en attente de paiement »');
-select tests.ok((select bool_and((res ->> 'expires_at')::timestamptz between now() + interval '71 hours' and now() + interval '73 hours') from r),
-                'blocage temporaire des places pendant 72 h (configurable)');
+select tests.ok((select bool_and(res ->> 'expires_at' is null) from r),
+                'paiement sur place : places bloquées sans échéance automatique par défaut');
 
 -- Participants et places temporaires
 select tests.eq((select count(*)::int from public.participants p join r on (r.res ->> 'booking_id')::uuid = p.booking_id), 6, '6 participants pour 4 réservations');
@@ -49,8 +49,12 @@ select tests.eq(jsonb_array_length(public.get_booking_by_token(r.res ->> 'refere
                 'suivi : deux participants pour un couple') from r where n = 2;
 select tests.ok((public.get_booking_by_token(r.res ->> 'reference', r.res ->> 'tracking_token') -> 'participants' -> 0 -> 'placement') = 'null'::jsonb,
                 'placement non communiqué avant confirmation') from r where n = 2;
-select tests.eq((public.get_booking_by_token(r.res ->> 'reference', r.res ->> 'tracking_token') -> 'payment_instructions' ->> 'iban'),
-                'FR76 0000 0000 0000 0000 0000 000', 'instructions de virement affichées') from r where n = 3;
+select tests.eq((public.get_booking_by_token(r.res ->> 'reference', r.res ->> 'tracking_token') -> 'payment_instructions' ->> 'label'),
+                'Virement bancaire', 'mode de paiement choisi affiché') from r where n = 3;
+select tests.ok((public.get_booking_by_token(r.res ->> 'reference', r.res ->> 'tracking_token') -> 'payment_instructions' ->> 'iban') is null,
+                'paiement sur place : IBAN jamais exposé au participant') from r where n = 3;
+select tests.ok(not exists (select 1 from jsonb_array_elements(public.get_public_event() -> 'payment_methods') m where m ? 'iban' or m ? 'phone' or m ? 'email'),
+                'page publique : aucune coordonnée de paiement exposée');
 select tests.throws($$select public.get_booking_by_token((select res ->> 'reference' from r where n = 1), 'mauvais-jeton-mauvais-jeton-xx')$$,
                     'BOOKING_NOT_FOUND', 'jeton invalide refusé');
 

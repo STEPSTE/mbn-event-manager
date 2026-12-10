@@ -10,9 +10,9 @@ import { visibleNav } from './nav';
 function Brand() {
   return (
     <Link to="/admin" className="flex items-center gap-3 px-2">
-      <span className="flex size-9 items-center justify-center rounded-lg bg-gold font-display text-lg font-bold text-night">M</span>
+      <span className="flex h-10 w-14 items-center justify-center overflow-hidden rounded-lg bg-white p-1"><img src="/brand/logo-mbn.png" alt="MBN" className="max-h-full max-w-full object-contain" /></span>
       <span className="leading-tight">
-        <span className="block font-display text-base font-semibold text-white">MBN Event Manager</span>
+        <span className="block font-display text-sm font-semibold text-white">MBN Event Manager</span>
         <span className="block text-[11px] tracking-wider text-gold uppercase">Back-office</span>
       </span>
     </Link>

@@ -17,7 +17,7 @@ function AuthShell({ title, subtitle, children }: { title: string; subtitle?: Re
     <div className="flex min-h-dvh items-center justify-center bg-night px-4 py-10">
       <main className="on-light w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl sm:p-8">
         <div className="mb-6 text-center">
-          <span className="mx-auto flex size-12 items-center justify-center rounded-xl bg-night font-display text-2xl font-bold text-gold">M</span>
+          <img src="/brand/logo-mbn.png" alt="MBN Global Education" className="mx-auto h-16 w-auto" />
           <p className="mt-3 text-xs font-semibold tracking-widest text-burgundy uppercase">MBN Event Manager</p>
           <h1 className="mt-1 font-display text-2xl font-semibold text-night">{title}</h1>
           {subtitle && <p className="mt-2 text-sm text-muted">{subtitle}</p>}

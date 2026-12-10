@@ -12,6 +12,8 @@ const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const BookingsPage = lazy(() => import('./pages/BookingsPage'));
 const BookingDetailPage = lazy(() => import('./pages/BookingDetailPage'));
 const PaymentsPage = lazy(() => import('./pages/PaymentsPage'));
+const CollectionPage = lazy(() => import('./pages/CollectionPage'));
+const QrCodesPage = lazy(() => import('./pages/QrCodesPage'));
 const ParticipantsPage = lazy(() => import('./pages/ParticipantsPage'));
 const TicketsPage = lazy(() => import('./pages/TicketsPage'));
 const PlacementPage = lazy(() => import('./pages/PlacementPage'));
@@ -83,6 +85,8 @@ export default function AdminApp() {
           <Route path="tableau-de-bord" element={<Guard any={['dashboard.read']}><DashboardPage /></Guard>} />
           <Route path="reservations" element={<Guard any={['bookings.read']}><BookingsPage /></Guard>} />
           <Route path="reservations/:id" element={<Guard any={['bookings.read']}><BookingDetailPage /></Guard>} />
+          <Route path="encaissement" element={<Guard any={['payments.validate']}><CollectionPage /></Guard>} />
+          <Route path="qr-codes" element={<Guard any={['event.manage', 'communications.send']}><QrCodesPage /></Guard>} />
           <Route path="paiements" element={<Guard any={['payments.read']}><PaymentsPage /></Guard>} />
           <Route path="participants" element={<Guard any={['participants.read']}><ParticipantsPage /></Guard>} />
           <Route path="billets" element={<Guard any={['tickets.read']}><TicketsPage /></Guard>} />

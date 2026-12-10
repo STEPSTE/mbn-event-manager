@@ -1,8 +1,8 @@
 // Navigation du back-office : chaque entrée n'est visible qu'avec l'une des
 // permissions indiquées (le serveur revérifie chaque action).
 import {
-  BarChart3, ClipboardList, CreditCard, Database, FileSpreadsheet, LayoutDashboard, LayoutGrid, Mail,
-  ScanLine, Settings, ShieldCheck, Ticket, UserCog, Users, type LucideIcon,
+  BarChart3, ClipboardList, CreditCard, Database, FileSpreadsheet, HandCoins, LayoutDashboard, LayoutGrid, Mail,
+  QrCode, ScanLine, Settings, ShieldCheck, Ticket, UserCog, Users, type LucideIcon,
 } from 'lucide-react';
 
 export interface NavItem {
@@ -28,6 +28,7 @@ export const NAV: NavGroup[] = [
   {
     label: 'Billetterie',
     items: [
+      { to: 'encaissement', label: 'Encaissement sur place', icon: HandCoins, any: ['payments.validate'] },
       { to: 'reservations', label: 'Réservations', icon: ClipboardList, any: ['bookings.read'] },
       { to: 'paiements', label: 'Paiements', icon: CreditCard, any: ['payments.read'] },
       { to: 'participants', label: 'Participants', icon: Users, any: ['participants.read'] },
@@ -51,6 +52,7 @@ export const NAV: NavGroup[] = [
     label: 'Communication',
     items: [
       { to: 'communications', label: 'E-mails', icon: Mail, any: ['communications.send', 'communications.templates'] },
+      { to: 'qr-codes', label: 'QR codes d’inscription', icon: QrCode, any: ['event.manage', 'communications.send'] },
     ],
   },
   {
