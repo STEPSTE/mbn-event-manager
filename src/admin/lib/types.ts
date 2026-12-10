@@ -132,8 +132,10 @@ export interface BookingDetail extends BookingRow {
   payments: PaymentRecord[] | null;
   proofs: ProofRecord[] | null;
   notes: Array<{ id: string; author_name: string | null; body: string; created_at: string }>;
-  emails: Array<{ id: string; status: string; to_email: string; template_code: string; created_at: string; sent_at: string | null; attempts: number; last_error: string | null }>;
-  history: Array<{ actor: string; action: string; details: Record<string, unknown>; created_at: string }>;
+  /** null si le rôle ne permet pas de consulter les e-mails */
+  emails: null | Array<{ id: string; status: string; to_email: string; template_code: string; created_at: string; sent_at: string | null; attempts: number; last_error: string | null }>;
+  /** null si le rôle ne permet pas de consulter l'historique */
+  history: null | Array<{ actor: string; action: string; details: Record<string, unknown>; created_at: string }>;
   waitlist: { position: number; status: string; created_at: string } | null;
 }
 

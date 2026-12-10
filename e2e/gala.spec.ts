@@ -1,0 +1,88 @@
+import { expect, test } from '@playwright/test';
+import { bookPublic, login, uniqueEmail } from './helpers';
+
+test.describe.serial('parcours complet : réservation → paiement → billet → entrée', () => {
+  let reference = '';
+  let trackingHref = '';
+  let ticketToken = '';
+
+  test('un étudiant réserve un pass Solo sans choisir de siège', async ({ page }) => {
+    await page.goto('/reserver');
+    // Aucun sélecteur de siège, de table ou de salle n'est proposé au participant
+    await expect(page.getByText(/choisir (votre|un) siège/i)).toHaveCount(0);
+    ({ reference, trackingHref } = await bookPublic(page, { pass: 'Pass Solo', email: uniqueEmail('e2e.solo') }));
+    await expect(page.getByRole('heading', { name: 'Réservation enregistrée' })).toBeVisible();
+    await expect(page.getByText(/réservées temporairement/).first()).toBeVisible();
+  });
+
+  test('le suivi affiche la réservation en attente sans billet', async ({ page }) => {
+    await page.goto(trackingHref);
+    await expect(page.getByText(reference).first()).toBeVisible();
+    await expect(page.getByRole('link', { name: /Afficher le billet/ })).toHaveCount(0);
+  });
+
+  test('le responsable financier valide le paiement : billet émis', async ({ page }) => {
+    await login(page, 'finance_manager');
+    await page.goto(`/admin/reservations?q=${reference}`);
+    await page.getByText(reference).first().click();
+    await page.waitForURL(/\/admin\/reservations\/[0-9a-f-]{36}/);
+    await page.getByRole('button', { name: 'Enregistrer un paiement' }).click();
+    await page.getByLabel('Référence de transaction').fill('VIR-E2E-001');
+    await page.getByRole('button', { name: 'Enregistrer le paiement' }).click();
+    await expect(page.getByText('Confirmée').first()).toBeVisible();
+  });
+
+  test('le billet est disponible dans le suivi', async ({ page }) => {
+    await page.goto(trackingHref);
+    const link = page.getByRole('link', { name: /Afficher le billet/ }).first();
+    await expect(link).toBeVisible();
+    ticketToken = decodeURIComponent((await link.getAttribute('href'))!.split('/billet/')[1]);
+    await link.click();
+    await expect(page.getByRole('img', { name: /QR code/i }).first()).toBeVisible();
+  });
+
+  test('l’agent d’accueil valide l’entrée une seule fois', async ({ page }) => {
+    await login(page, 'checkin_agent');
+    await expect(page).toHaveURL(/\/admin\/controle/);
+    await page.getByLabel('Code du billet').fill(`MBNT1.${ticketToken}`);
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await expect(page.getByText('Entrée validée').first()).toBeVisible();
+    // Le placement attribué est affiché en grand pour orienter la personne
+    await expect(page.getByRole('alert').getByText(/Salle \d{3}/)).toBeVisible();
+    await page.getByRole('button', { name: 'Contrôle suivant' }).click();
+    await page.getByLabel('Code du billet').fill(ticketToken);
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await expect(page.getByText('Billet déjà utilisé').first()).toBeVisible();
+  });
+});
+
+test.describe('sécurité et droits', () => {
+  test('un QR code inconnu est refusé', async ({ page }) => {
+    await login(page, 'checkin_agent');
+    await page.getByLabel('Code du billet').fill('MBNT1.inexistant-0000000000000000000');
+    await page.getByRole('button', { name: 'Vérifier' }).click();
+    await expect(page.getByText('Billet inconnu').first()).toBeVisible();
+  });
+
+  test('un observateur ne voit ni les paiements ni la gestion des utilisateurs', async ({ page }) => {
+    await login(page, 'observer');
+    await expect(page.getByRole('link', { name: 'Paiements' })).toHaveCount(0);
+    await page.goto('/admin/utilisateurs');
+    await expect(page.getByText(/accès refusé|pas l’autorisation|non autorisé/i).first()).toBeVisible();
+  });
+
+  test('un mauvais mot de passe est refusé sans révéler si le compte existe', async ({ page }) => {
+    await page.goto('/admin/connexion');
+    await page.getByLabel(/Adresse e-mail/).fill('inconnu@example.test');
+    await page.getByLabel(/Mot de passe/).fill('mauvais-mot-de-passe-1');
+    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await expect(page.getByText(/identifiants incorrects|e-mail ou mot de passe/i).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/admin\/connexion/);
+  });
+
+  test('l’agent d’accueil ne peut pas valider de paiement', async ({ page }) => {
+    await login(page, 'checkin_agent');
+    await page.goto('/admin/paiements');
+    await expect(page.getByRole('button', { name: /^Valider$/ })).toHaveCount(0);
+  });
+});

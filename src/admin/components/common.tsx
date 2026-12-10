@@ -335,7 +335,7 @@ export function ConfirmDialog({
 
 /** Petit formulaire de montant (euros → centimes). */
 export function parseEuros(value: string): number | null {
-  const v = value.replace(/\s/g, '').replace(',', '.');
+  const v = value.replace(/[\s€]/g, '').replace(',', '.');
   if (!/^\d+(\.\d{1,2})?$/.test(v)) return null;
   return Math.round(Number(v) * 100);
 }

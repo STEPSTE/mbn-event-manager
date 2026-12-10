@@ -175,7 +175,7 @@ export default function BookingDetailPage() {
             </Section>
           )}
 
-          <Section title="Historique">
+          {b.history && <Section title="Historique">
             {b.history.length === 0 ? <p className="text-sm text-muted">Aucun événement.</p> : (
               <ol className="relative space-y-3 border-l border-line pl-5">
                 {b.history.map((h, i) => (
@@ -188,12 +188,12 @@ export default function BookingDetailPage() {
                 ))}
               </ol>
             )}
-          </Section>
+          </Section>}
         </div>
 
         <div className="space-y-6">
           <NotesPanel booking={b} onDone={reload} />
-          <Section title="E-mails">
+          {b.emails && <Section title="E-mails">
             {b.emails.length === 0 ? <p className="text-sm text-muted">Aucun e-mail.</p> : (
               <ul className="space-y-2 text-sm">
                 {b.emails.map((m) => (
@@ -213,7 +213,7 @@ export default function BookingDetailPage() {
                 <MailPlus className="size-4" aria-hidden /> Envoyer un e-mail
               </Link>
             )}
-          </Section>
+          </Section>}
           {can('data.manage') && !anonymized && !active && (
             <Section title="Données personnelles">
               <p className="text-sm text-muted">Anonymiser supprime définitivement les données personnelles de cette réservation (noms, e-mails, téléphones, justificatifs). Les montants restent dans les statistiques.</p>
