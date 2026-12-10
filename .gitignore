@@ -10,3 +10,5 @@ test-results
 supabase/.temp
 supabase/.branches
 .local-stack
+# Archive générée pour un envoi manuel
+mbn-event-manager-source.zip
