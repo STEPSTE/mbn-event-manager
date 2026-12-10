@@ -393,6 +393,7 @@ export interface CheckinResult {
   checkin_id?: string;
   checked_in_at?: string;
   first_checkin_at?: string;
+  first_checkin_by?: string | null;
 }
 
 export interface CheckinSearchRow extends CheckinPerson {

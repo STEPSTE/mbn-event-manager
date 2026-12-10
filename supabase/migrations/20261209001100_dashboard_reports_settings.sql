@@ -220,7 +220,7 @@ begin
                                                        'value', public.format_cents(net)) order by method)
                      from (select method, sum(case when kind = 'refund' then -amount_cents else amount_cents end) as net
                              from public.payments where event_id = p_event_id and status = 'validated' group by method) m), '[]'::jsonb)
-      || coalesce((select jsonb_agg(jsonb_build_object('label', 'Pass ' || pname, 'value', n || ' réservation(s) — ' || public.format_cents(amount)) order by pname)
+      || coalesce((select jsonb_agg(jsonb_build_object('label', 'Ventes — ' || pname, 'value', n || ' réservation(s) — ' || public.format_cents(amount)) order by pname)
                      from (select b2.ticket_type_snapshot ->> 'name' || ' (' || (b2.ticket_type_snapshot ->> 'category_label') || ')' as pname,
                                   count(*) as n, sum(b2.total_cents) as amount
                              from public.bookings b2 where b2.event_id = p_event_id and b2.status in ('pending', 'confirmed') group by 1) t), '[]'::jsonb)

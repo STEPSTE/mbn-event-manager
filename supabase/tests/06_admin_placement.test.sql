@@ -100,4 +100,44 @@ select tests.throws($$select public.admin_save_room_layout((select id from publi
                      jsonb_build_object('tables', jsonb_build_array(jsonb_build_object('label', 'R01', 'kind', 'row', 'x', 500, 'y', 300, 'width', 1400, 'height', 20,
                        'seat_count', 31, 'seats', (select jsonb_agg(jsonb_build_object('seat_number', g, 'x', 40 * g, 'y', 300)) from generate_series(1, 31) g)))))$$,
                     'ROOM_CAPACITY_EXCEEDED', 'plan dépassant la capacité de la salle refusé');
+
+-- Éditeur : ré-enregistrement d'un plan existant, renommages croisés, tables billetées
+create temp view layout_of as
+  select r.code, r.id as room_id, jsonb_build_object('tables', jsonb_agg(jsonb_build_object(
+           'id', t.id, 'label', t.label, 'kind', t.kind, 'x', t.x, 'y', t.y, 'width', t.width, 'height', t.height,
+           'rotation', t.rotation, 'seat_count', t.seat_count, 'zone', t.zone, 'is_blocked', t.is_blocked, 'sort_order', t.sort_order,
+           'seats', (select jsonb_agg(jsonb_build_object('seat_number', s.seat_number, 'x', s.x, 'y', s.y, 'zone', s.zone,
+                                                         'state', s.state, 'is_accessible', s.is_accessible) order by s.seat_number)
+                       from public.seats s where s.table_id = t.id)) order by t.sort_order, t.label)) as layout
+    from public.rooms r join public.room_tables t on t.room_id = r.id group by r.id, r.code;
+create temp table s1_seat as select seat_id, code from seat_of where booking_id = (select id from bid where k = 's1');
+create temp view s1_room as select room_id from public.seats where id = (select seat_id from s1_seat);
+select tests.eq((select (public.admin_save_room_layout(room_id, layout) ->> 'usable_seats')::int from layout_of where room_id = (select room_id from s1_room)),
+                (select capacity from public.rooms where id = (select room_id from s1_room)), 'ré-enregistrement d''un plan existant accepté');
+select tests.eq((select code from seat_of where booking_id = (select id from bid where k = 's1')), (select code from s1_seat),
+                'ré-enregistrement : places et codes conservés');
+create temp table t_ids as select label, id from public.room_tables where room_id = (select id from public.rooms where code = 'S205');
+select public.admin_save_room_layout(room_id, jsonb_build_object('tables', (
+         select jsonb_agg(case t ->> 'label' when 'T01' then jsonb_set(t, '{label}', '"T02"') when 'T02' then jsonb_set(t, '{label}', '"T01"') else t end)
+           from jsonb_array_elements(layout -> 'tables') t)))
+  from layout_of where code = 'S205';
+select tests.eq((select label from public.room_tables where id = (select id from t_ids where label = 'T01')), 'T02', 'renommage croisé T01 → T02');
+select tests.eq((select min(code) from public.seats where table_id = (select id from t_ids where label = 'T02')), 'S205-T01-P01',
+                'renommage croisé : codes de sièges recalculés');
+select tests.eq((select count(*)::int from public.seats where room_id = (select id from public.rooms where code = 'S205') and code !~ '^S205-T0[0-9]-P[0-9]{2}$'), 0,
+                'renommage croisé : aucun code temporaire résiduel');
+select tests.eq((select seat_id from seat_of where booking_id = (select id from bid where k = 's1')), (select seat_id from s1_seat),
+                'renommage : le participant garde son siège');
+select tests.pay((select id from bid where k = 's1'), (select finance from u));
+select tests.claims((select placer from u));
+select tests.ok(exists (select 1 from public.tickets where booking_id = (select id from bid where k = 's1') and status = 'active'), 'billet émis après paiement');
+select tests.throws($$select public.admin_save_room_layout(room_id, jsonb_build_object('tables', (
+                       select jsonb_agg(case when (t ->> 'id')::uuid = (select table_id from public.seats where id = (select seat_id from s1_seat))
+                                             then jsonb_set(t, '{label}', '"X99"') else t end)
+                         from jsonb_array_elements(layout -> 'tables') t))) from layout_of where room_id = (select room_id from s1_room)$$,
+                    'TICKETED_SEAT_RENAMED', 'renommer une table dont un siège figure sur un billet émis est refusé');
+select tests.ok((select (public.admin_save_room_layout(room_id, layout) ->> 'version')::int > 1 from layout_of where room_id = (select room_id from s1_room)),
+                'table billetée : ré-enregistrement sans renommage accepté');
+select tests.eq((select code from seat_of where booking_id = (select id from bid where k = 's1')), (select code from s1_seat),
+                'table billetée : code du siège inchangé');
 select tests.clear_claims();

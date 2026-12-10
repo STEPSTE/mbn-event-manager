@@ -185,6 +185,7 @@ declare
   v_version int;
   v_count int;
   v_labels text[] := '{}';
+  v_orig_labels jsonb;
 begin
   perform public.require_permission('rooms.manage');
   select * into v_room from public.rooms where id = p_room_id for update;
@@ -192,6 +193,9 @@ begin
     perform public.raise_app_error('ROOM_NOT_FOUND', 'Salle introuvable.');
   end if;
   perform public.lock_event_placement(v_room.event_id);
+  -- Libellés avant modification (détection des renommages de tables billetées)
+  select coalesce(jsonb_object_agg(id::text, label), '{}'::jsonb) into v_orig_labels
+    from public.room_tables where room_id = p_room_id;
 
   if jsonb_typeof(p_layout -> 'tables') <> 'array' then
     perform public.raise_app_error('INVALID_LAYOUT', 'Plan invalide : liste des tables manquante.');
@@ -227,14 +231,14 @@ begin
     if nullif(v_t ->> 'id', '') is not null then
       select id into v_table_id from public.room_tables where id = (v_t ->> 'id')::uuid and room_id = p_room_id;
     end if;
-    -- Libellés temporairement libérés pour éviter les collisions lors d'un renommage croisé
-    if v_table_id is not null then
-      update public.room_tables set label = 'Z' || substr(md5(id::text), 1, 5) where id = v_table_id;
-    end if;
-    if exists (select 1 from public.room_tables where room_id = p_room_id and label = v_label and id is distinct from v_table_id) then
-      update public.room_tables set label = 'Z' || substr(md5(id::text), 1, 5)
-       where room_id = p_room_id and label = v_label and id is distinct from v_table_id;
-    end if;
+    -- Libellé (et codes de sièges) temporairement libérés pour éviter les
+    -- collisions lors d'un renommage croisé de tables
+    with freed as (
+      update public.room_tables set label = 'Z' || upper(substr(md5(id::text), 1, 5))
+       where room_id = p_room_id and (id = v_table_id or (label = v_label and id is distinct from v_table_id))
+      returning id, label)
+    update public.seats s set code = v_room.code || '-' || f.label || '-P' || lpad(s.seat_number::text, 2, '0')
+      from freed f where s.table_id = f.id;
 
     if v_table_id is null then
       insert into public.room_tables (room_id, label, kind, x, y, width, height, rotation, seat_count, zone, is_blocked, sort_order)
@@ -275,11 +279,11 @@ begin
           if v_state <> 'active' then
             perform public.raise_app_error('SEAT_OCCUPIED', format('Le siège %s est occupé : il ne peut pas être bloqué ou désactivé.', v_seat.code));
           end if;
-          if v_code <> v_seat.code and exists (
+          if v_label is distinct from (v_orig_labels ->> v_table_id::text) and exists (
                select 1 from public.seat_assignments sa join public.tickets tk on tk.participant_id = sa.participant_id and tk.status = 'active'
                 where sa.seat_id = v_seat.id and sa.status <> 'released') then
             perform public.raise_app_error('TICKETED_SEAT_RENAMED',
-              format('Le siège %s figure sur un billet émis : renommer sa table est impossible.', v_seat.code));
+              format('La table %s porte des sièges figurant sur des billets émis : renommer la table est impossible.', v_orig_labels ->> v_table_id::text));
           end if;
         end if;
         update public.seats set code = v_code, x = (v_s ->> 'x')::numeric, y = (v_s ->> 'y')::numeric,
