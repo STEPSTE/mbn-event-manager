@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { expect, test } from './fixtures';
 import { bookPublic, login, uniqueEmail } from './helpers';
 
@@ -100,5 +101,32 @@ test.describe('sécurité et droits', () => {
     await login(page, 'checkin_agent');
     await page.goto('/admin/paiements');
     await expect(page.getByRole('button', { name: /^Valider$/ })).toHaveCount(0);
+  });
+});
+
+test.describe('rapports', () => {
+  test('le responsable financier exporte un rapport en CSV, Excel et PDF', async ({ page }) => {
+    await login(page, 'finance_manager');
+    await page.goto('/admin/rapports?rapport=financial');
+    await expect(page.getByRole('heading', { name: /Rapport financier/ }).first()).toBeVisible();
+    const signatures: Record<string, string> = { CSV: '', Excel: 'PK', PDF: '%PDF-' };
+    for (const [label, magic] of Object.entries(signatures)) {
+      const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: label, exact: true }).click(),
+      ]);
+      const file = await download.path();
+      const bytes = fs.readFileSync(file);
+      expect(bytes.length, `${label} non vide`).toBeGreaterThan(100);
+      if (magic) expect(bytes.subarray(0, magic.length).toString('latin1')).toBe(magic);
+      else expect(bytes.toString('utf8')).toMatch(/;/);
+    }
+  });
+
+  test('un agent d’accueil n’accède pas aux rapports', async ({ page }) => {
+    await login(page, 'checkin_agent');
+    await expect(page.getByRole('link', { name: 'Rapports' })).toHaveCount(0);
+    await page.goto('/admin/rapports');
+    await expect(page.getByText(/accès refusé|pas l’autorisation|non autorisé/i).first()).toBeVisible();
   });
 });
