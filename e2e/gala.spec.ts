@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test } from './fixtures';
 import { bookPublic, login, uniqueEmail } from './helpers';
 
 test.describe.serial('parcours complet : réservation → paiement → billet → entrée', () => {
@@ -39,6 +39,22 @@ test.describe.serial('parcours complet : réservation → paiement → billet �
     ticketToken = decodeURIComponent((await link.getAttribute('href'))!.split('/billet/')[1]);
     await link.click();
     await expect(page.getByRole('img', { name: /QR code/i }).first()).toBeVisible();
+  });
+
+  test('les billets se téléchargent en PDF', async ({ page }) => {
+    await page.goto(trackingHref);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('button', { name: /Tout télécharger \(PDF\)/ }).click(),
+    ]);
+    expect(download.suggestedFilename()).toMatch(/^billets-GALA-[A-Z0-9]{6}\.pdf$/);
+    const head = await new Promise<string>((resolve, reject) => {
+      download.createReadStream().then((stream) => {
+        stream.once('data', (chunk: Buffer) => { resolve(chunk.subarray(0, 5).toString('latin1')); stream.destroy(); });
+        stream.once('error', reject);
+      }, reject);
+    });
+    expect(head).toBe('%PDF-');
   });
 
   test('l’agent d’accueil valide l’entrée une seule fois', async ({ page }) => {
