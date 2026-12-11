@@ -36,7 +36,8 @@ select tests.ok(not exists (select 1 from public.role_permissions rp join public
                              where r.code = 'checkin_agent' and rp.permission_code <> 'checkin.scan'), 'agent d''accueil : scan uniquement');
 select tests.eq((select count(*)::int from public.email_templates where event_id = tests.event_id()), 15, 'modèles d''e-mails installés');
 select tests.eq((select status from public.events where id = tests.event_id()), 'draft', 'événement créé en brouillon (aucune date inventée)');
-select tests.ok((select starts_at is null and venue_name is null from public.events where id = tests.event_id()), 'date et lieu non renseignés par défaut');
+select tests.ok((select starts_at is null from public.events where id = tests.event_id()), 'heure de début non inventée (à confirmer par l''organisation)');
+select tests.eq((select address from public.events where id = tests.event_id()), '38 avenue de Lingenfeld, 77200 Torcy', 'lieu communiqué par l''organisation enregistré');
 select tests.ok((select layout_validated = false from public.rooms where code = 'S204'), 'plans marqués « provisoires » tant qu''ils ne sont pas validés');
 
 -- Une réservation publique est refusée tant que l'événement est en brouillon
