@@ -18,6 +18,14 @@ invitations du personnel.
 
 ## 2. Appliquer les migrations
 
+**Sans ligne de commande** : ouvrez `supabase/install-production.sql` (toutes les
+migrations regroupées, dans l'ordre), copiez tout son contenu dans
+*SQL Editor › New query* et cliquez *Run* — une seule fois, sur un projet vide.
+Le fichier est régénéré à chaque nouvelle migration (voir
+`scripts/build-install-sql.sh`).
+
+**Avec la ligne de commande** :
+
 ```bash
 supabase login
 ```
