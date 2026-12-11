@@ -5,6 +5,7 @@ import {
 } from 'lucide-react';
 import { capitalize, formatCents, formatDate, formatDateTime, placementLabel } from '@shared/format.ts';
 import type { TicketDocument } from '@shared/types.ts';
+import { MySeatMap } from '@/components/MySeatMap';
 import { PaymentInstructionsPanel } from '@/components/PaymentInstructionsPanel';
 import { Alert, Badge, Button, Field, Input, Spinner, type BadgeTone } from '@/components/ui';
 import { rpc } from '@/lib/api';
@@ -122,7 +123,7 @@ export function TrackingPage() {
       </div>
     );
   }
-  return <TrackingDetails data={data} />;
+  return <TrackingDetails data={data} reference={reference} token={token} />;
 }
 
 function Timeline({ b }: { b: TrackedBooking['booking'] }) {
@@ -146,7 +147,7 @@ function Timeline({ b }: { b: TrackedBooking['booking'] }) {
   );
 }
 
-function TrackingDetails({ data }: { data: TrackedBooking }) {
+function TrackingDetails({ data, reference, token }: { data: TrackedBooking; reference: string; token: string }) {
   const b = data.booking;
   const tz = data.event.timezone;
   const status = STATUS[b.status];
@@ -238,6 +239,8 @@ function TrackingDetails({ data }: { data: TrackedBooking }) {
               </ul>
             </section>
           )}
+
+          {b.status === 'confirmed' && <MySeatMap source={{ kind: 'booking', reference, token }} />}
 
           {/* Participants */}
           <section className="card p-6" aria-labelledby="titre-participants">

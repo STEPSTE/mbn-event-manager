@@ -53,6 +53,9 @@ test.describe.serial('parcours complet : réservation → paiement → billet �
 
   test('le billet est disponible dans le suivi', async ({ page }) => {
     await page.goto(trackingHref);
+    // Plan de salle personnel : la place attribuée est mise en évidence
+    await expect(page.getByText('Votre place dans la salle').first()).toBeVisible();
+    await expect(page.getByRole('img', { name: /Plan de la Salle \d{3}.*table .*place \d+/i }).first()).toBeVisible();
     const link = page.getByRole('link', { name: /Afficher le billet/ }).first();
     await expect(link).toBeVisible();
     ticketToken = decodeURIComponent((await link.getAttribute('href'))!.split('/billet/')[1]);

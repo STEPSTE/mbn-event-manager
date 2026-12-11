@@ -13,6 +13,7 @@ import { useAsync } from '@/lib/useAsync';
 import { downloadBytes } from '@/lib/download';
 import { usePublicEvent } from '../PublicEventContext';
 import { publicTicketToDocument } from './TrackingPages';
+import { MySeatMap } from '@/components/MySeatMap';
 
 // ---------------------------------------------------------------- Billet ----
 export function TicketPage() {
@@ -78,6 +79,7 @@ export function TicketPage() {
         </dl>
         <p className="bg-burgundy px-6 py-3 text-center text-sm text-white">Valable pour une seule entrée — présentez ce QR code à l’accueil.</p>
       </article>
+      {valid && <MySeatMap source={{ kind: 'ticket', token: t.token! }} className="mt-6" />}
       <div className="no-print mt-6 flex flex-col gap-3 sm:flex-row">
         <Button onClick={() => void download()} loading={busy} disabled={!valid} icon={<Download className="size-4" aria-hidden />} className="flex-1">
           Télécharger le PDF

@@ -135,6 +135,14 @@ paiement*, moyen « Espèces ») au moment de la remise.
 
 ## 6. Participants et billets
 
+**Plan de salle du participant** : dès que la réservation est confirmée et les
+places attribuées, le suivi personnel et chaque billet affichent le plan de la
+salle avec la place du participant **en rouge** (nom, table, numéro de place)
+et sa table entourée d'orange. Les autres sièges restent neutres : aucun nom ni
+aucune information sur les autres participants n'est montré. Si un placement
+change, le plan suit automatiquement.
+
+
 - *Participants* : liste nominative, filtres par catégorie, salle, placement,
   statut ; export depuis *Rapports*.
 - *Billets* : billets actifs, révoqués, annulés et confirmés sans billet.
