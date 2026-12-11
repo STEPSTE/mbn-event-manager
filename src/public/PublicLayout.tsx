@@ -103,7 +103,7 @@ export function PublicLayout() {
       <main id="contenu" className="on-light flex-1 pb-24 md:pb-0" tabIndex={-1}>
         {fullBleed ? <Outlet /> : (
           <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-6 sm:py-10">
-            <div className="rounded-[28px] bg-ivory/95 shadow-deep backdrop-blur-sm">
+            <div className="rounded-[28px] bg-ivory shadow-deep">
               <Outlet />
             </div>
           </div>

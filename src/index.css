@@ -90,38 +90,29 @@
 }
 
 /* ------------------------------------------------------------------
-   Site public : fond animé (image granuleuse fournie par l'école), traits
-   de bleu, tickets à encoches, relief. Tout s'arrête avec
+   Site public : fond crème à rubans bleu nuit (léger mouvement), tickets à encoches, relief. Tout s'arrête avec
    « réduire les animations » (règle globale ci-dessus).
    ------------------------------------------------------------------ */
 @layer components {
   .public-bg {
     position: relative;
     isolation: isolate;
-    background-color: var(--color-steel);
-  }
-  .public-bg::before,
-  .public-bg::after {
-    content: '';
-    position: fixed;
-    inset: -20%;
-    z-index: -1;
-    pointer-events: none;
+    background-color: #f6f3ef;
   }
   .public-bg::before {
-    background: url('/brand/fond-gala.jpg') center / cover no-repeat;
-    animation: mbn-drift 14s ease-in-out infinite alternate;
+    content: '';
+    position: fixed;
+    inset: -4%;
+    z-index: -1;
+    pointer-events: none;
+    background: url('/brand/fond-rubans.svg') center / cover no-repeat;
+    animation: mbn-drift 40s ease-in-out infinite alternate;
     will-change: transform;
   }
-  .public-bg::after {
-    inset: -30%;
-    background:
-      linear-gradient(115deg, transparent 40%, rgb(35 67 230 / 0.55) 45%, rgb(140 165 255 / 0.45) 46.5%, rgb(35 67 230 / 0.5) 48%, transparent 53%),
-      linear-gradient(115deg, transparent 63%, rgb(35 67 230 / 0.38) 66.5%, transparent 70%),
-      linear-gradient(115deg, transparent 17%, rgb(60 95 255 / 0.32) 20.5%, transparent 24%),
-      radial-gradient(circle at 75% 30%, rgb(35 67 230 / 0.35), transparent 35%);
-    filter: blur(5px);
-    animation: mbn-streaks 9s ease-in-out infinite alternate, mbn-glow 3.5s ease-in-out infinite;
+  @media (orientation: portrait) {
+    .public-bg::before {
+      background-image: url('/brand/fond-rubans-portrait.svg');
+    }
   }
   /* Ticket : encoches découpées sur les côtés (le fond animé se voit au travers) */
   .bite-b {
@@ -149,17 +140,8 @@
 }
 
 @keyframes mbn-drift {
-  0% { transform: translate3d(-7%, -5%, 0) scale(1.02) rotate(-2deg); }
-  50% { transform: translate3d(6%, 3%, 0) scale(1.14) rotate(2deg); }
-  100% { transform: translate3d(-2%, 7%, 0) scale(1.08) rotate(-1deg); }
-}
-@keyframes mbn-streaks {
-  0% { transform: translate3d(-20%, -4%, 0); }
-  100% { transform: translate3d(20%, 4%, 0); }
-}
-@keyframes mbn-glow {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
+  0% { transform: translate3d(-1.5%, -1%, 0) rotate(-0.6deg); }
+  100% { transform: translate3d(1.5%, 1%, 0) rotate(0.6deg); }
 }
 @keyframes mbn-tilt {
   0%, 100% { transform: perspective(900px) rotateX(5deg) rotateY(-7deg); }

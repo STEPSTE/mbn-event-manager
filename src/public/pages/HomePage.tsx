@@ -67,7 +67,7 @@ export function HomePage() {
           </div>
         </section>
 
-        <div className="flex flex-col gap-5 rounded-[24px] bg-white/80 p-5 shadow-deep backdrop-blur-sm sm:p-6">
+        <div className="flex flex-col gap-5 rounded-[24px] bg-white p-5 shadow-deep sm:p-6">
           <div className="hidden lg:block">
             <p className="eyebrow text-night">{e?.organization_name ?? 'MBN Global Education'}</p>
             <p className="mt-3 max-w-xl font-display text-3xl leading-tight font-bold text-night">{HERO_SUBTITLE}</p>
@@ -108,7 +108,7 @@ export function HomePage() {
       </div>
 
       {/* ------------------------------------------------------ Mode d’emploi */}
-      <section className="mt-12 rounded-[24px] bg-white/92 p-5 shadow-deep sm:p-8" aria-labelledby="titre-etapes">
+      <section className="mt-12 rounded-[24px] bg-white p-5 shadow-deep sm:p-8" aria-labelledby="titre-etapes">
         <h2 id="titre-etapes" className="text-xl font-bold sm:text-2xl">Comment ça marche</h2>
         <ol className="mt-6 grid gap-4 md:grid-cols-4">
           {[
@@ -130,7 +130,7 @@ export function HomePage() {
 
       {/* ----------------------------------------------------- Infos pratiques */}
       {e && (
-        <section className="mt-6 rounded-[24px] bg-white/92 p-5 shadow-deep sm:p-8" aria-labelledby="titre-infos">
+        <section className="mt-6 rounded-[24px] bg-white p-5 shadow-deep sm:p-8" aria-labelledby="titre-infos">
           <h2 id="titre-infos" className="text-xl font-bold sm:text-2xl">Le jour J</h2>
           <dl className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {[

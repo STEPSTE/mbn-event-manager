@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice">
+<g fill="none" stroke="#141b4d" stroke-width="42" stroke-linecap="round" stroke-linejoin="round">
+<path d="M300 -40 C300 120 220 200 150 190 C80 180 50 120 90 80 C140 30 200 90 150 170 C90 260 60 330 120 380 C200 440 300 380 340 260 C370 170 420 140 460 130"/>
+<path d="M-40 520 C40 515 100 550 120 610 C140 680 80 720 50 690 C20 655 70 600 160 600 C260 600 320 680 350 840"/>
+<path d="M460 450 C380 470 330 520 340 580 C350 640 420 660 460 650"/>
+</g></svg>

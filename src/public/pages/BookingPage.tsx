@@ -52,7 +52,7 @@ export function BookingPage() {
   if (!data || data.booking_state !== 'open') {
     return (
       <div className="container-page max-w-2xl py-16">
-        <div className="rounded-[28px] bg-ivory/95 p-6 shadow-deep sm:p-8">
+        <div className="rounded-[28px] bg-ivory p-6 shadow-deep sm:p-8">
         <h1 className="text-3xl font-semibold">Réservation</h1>
         <Alert tone="info" className="mt-6">
           {data ? bookingWindowText(data.booking_state, data.event) : 'La billetterie ouvrira prochainement.'}
