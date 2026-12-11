@@ -171,7 +171,11 @@ function EventForm({ title, intro, fields, settings, onSaved }: { title: string;
   const changed = fields.filter((f) => values[f.key] !== initial[f.key]);
   const save = async () => {
     setSubmitted(true);
-    if (Object.values(errors).some(Boolean)) return;
+    const invalid = fields.filter((f) => errors[f.key]);
+    if (invalid.length > 0) {
+      setError(`Rien n’a été enregistré : corrigez ${invalid.length > 1 ? 'les champs' : 'le champ'} « ${invalid.map((f) => f.label).join(' », « ')} ».`);
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -200,6 +204,7 @@ function EventForm({ title, intro, fields, settings, onSaved }: { title: string;
         <Button icon={<Save className="size-4" aria-hidden />} onClick={save} loading={busy} disabled={changed.length === 0}>Enregistrer</Button>
         <Button variant="ghost" onClick={() => { setValues(initial); setSubmitted(false); }} disabled={changed.length === 0}>Annuler</Button>
         {changed.length > 0 && <span className="text-sm text-muted">{changed.length} champ(s) modifié(s)</span>}
+        {error && <span role="alert" className="w-full text-right text-sm font-semibold text-red-700">{error}</span>}
       </>}>
       {error && <Alert tone="error">{error}</Alert>}
       <div className="grid gap-4 sm:grid-cols-2">
