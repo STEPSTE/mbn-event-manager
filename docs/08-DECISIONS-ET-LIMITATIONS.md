@@ -47,7 +47,7 @@ Aucune de ces valeurs n'a été fournie par le cahier des charges. Elles sont
 
 | Sujet | Valeur par défaut | Où la modifier |
 | --- | --- | --- |
-| Date, horaires, lieu, adresse | **non renseignés** (« à confirmer » partout) | *Paramètres › Événement* |
+| Date, horaires, lieu, adresse | **18 décembre 2026**, au **38 avenue de Lingenfeld, 77200 Torcy** (lieu enregistré) ; **heures de début, d'ouverture des portes et de fin à confirmer** | *Paramètres › Événement* |
 | Coordonnées Wero, PayPal, virement, espèces | **non renseignées** ; jamais affichées au public, seulement à l'équipe sur l'écran *Encaissement* | *Paramètres › Paiement* |
 | Plans des salles | **provisoires** : S204 = 10 tables rondes de 10 ; S205 et S203 = 5 tables rondes de 6 | *Salles › Éditer le plan* |
 | Durée de blocage d'une réservation non payée | **aucune expiration automatique** : la place reste bloquée jusqu'au passage de l'encadreur (ou annulation) ; un délai en heures reste possible | *Paramètres › Réservations* |
